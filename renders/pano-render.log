@@ -1,0 +1,40 @@
+D:\GitHub\quayside-jbcc-3d-tower\blender\render.py:99: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w.use_nodes = True
+00:00.609  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-a1-entrance.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-a1-living.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-a1-living-2.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-a1-dining.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-a1-bathroom.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-a1-mezzanine.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-a1-mezzanine-2.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-a1-mezzanine-3.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-a1-bedroom.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-a1-view.jpg
+web public\renders\unit-a1\entrance.webp
+web public\renders\unit-a1\living.webp
+web public\renders\unit-a1\living-2.webp
+web public\renders\unit-a1\dining.webp
+web public\renders\unit-a1\bathroom.webp
+web public\renders\unit-a1\mezzanine.webp
+web public\renders\unit-a1\mezzanine-2.webp
+web public\renders\unit-a1\mezzanine-3.webp
+web public\renders\unit-a1\bedroom.webp
+web public\renders\unit-a1\view.webp
+D:\GitHub\quayside-jbcc-3d-tower\blender\render.py:99: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w.use_nodes = True
+00:00.968  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-premier-entrance.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-premier-living.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-premier-kitchen.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-premier-working.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-premier-window.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-premier-bedroom.jpg
+rendered D:\GitHub\quayside-jbcc-3d-tower\renders\pano\unit-premier-bathroom.jpg
+web public\renders\unit-premier\entrance.webp
+web public\renders\unit-premier\living.webp
+web public\renders\unit-premier\kitchen.webp
+web public\renders\unit-premier\working.webp
+web public\renders\unit-premier\window.webp
+web public\renders\unit-premier\bedroom.webp
+web public\renders\unit-premier\bathroom.webp

@@ -1,0 +1,46 @@
+{
+  "name": "quayside-jbcc-3d-tower",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "site": "node scripts/build-site.mjs",
+    "models": "node scripts/build-models.mjs",
+    "typecheck": "tsc --noEmit",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "draco": "node -e \"const fs=require('fs');fs.mkdirSync('public/draco',{recursive:true});for(const f of ['draco_decoder.js','draco_decoder.wasm','draco_wasm_wrapper.js'])fs.copyFileSync('node_modules/three/examples/jsm/libs/draco/gltf/'+f,'public/draco/'+f)\"",
+    "panos": "node scripts/render-panos.mjs",
+    "flyin": "node scripts/render-flyin.mjs",
+    "backdrops": "node scripts/render-backdrops.mjs"
+  },
+  "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@opennextjs/cloudflare": "^1.20.20",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "gsap": "^3.15.1",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9",
+    "wrangler": "^4.172.0"
+  },
+  "overrides": {
+    "terser": "5.51.4"
+  }
+}

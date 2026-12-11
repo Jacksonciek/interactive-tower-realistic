@@ -1,0 +1,1226 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #0b1f2a;
+  --color-teal: #123943;
+  --color-copper: #c8875a;
+  --color-gold: #d9a877;
+  --color-offwhite: #f3ede4;
+  --color-quayside: #d08a5c;
+  --color-richmond: #4fb3c4;
+  --font-serif: var(--font-serif), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-sans), "Manrope", system-ui, sans-serif;
+}
+
+:root {
+  --navy: #0b1f2a;
+  --navy-2: #0f2832;
+  --teal: #123943;
+  --copper: #c8875a;
+  --gold: #d9a877;
+  --offwhite: #f3ede4;
+  --muted: rgba(243, 237, 228, 0.66);
+  --faint: rgba(243, 237, 228, 0.4);
+  --line: rgba(243, 237, 228, 0.14);
+  --glass: rgba(9, 26, 34, 0.62);
+  --quayside: #d08a5c;
+  --richmond: #4fb3c4;
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* scrollbars in the site's copper on navy */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 135, 90, 0.55) rgba(9, 26, 34, 0.4);
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(9, 26, 34, 0.4);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(200, 135, 90, 0.55);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gold);
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--navy);
+  color: var(--offwhite);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.serif {
+  font-family: var(--font-serif);
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ canvas */
+
+.experience-canvas {
+  position: fixed !important;
+  inset: 0;
+  z-index: 0;
+  touch-action: none;
+  animation: fadeIn 1.6s var(--ease) both;
+}
+
+.ui-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+.ui-layer > * {
+  pointer-events: auto;
+}
+
+/* ------------------------------------------------------------ wordmark */
+
+.wordmark {
+  display: block;
+  height: 46px;
+  width: auto;
+}
+
+/* ------------------------------------------------------------ buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 26px;
+  border: 1px solid rgba(217, 168, 119, 0.7);
+  color: var(--offwhite);
+  font-size: 12px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  font-weight: 600;
+  border-radius: 999px;
+  background: rgba(200, 135, 90, 0.08);
+  backdrop-filter: blur(10px);
+  transition:
+    background 0.4s var(--ease-out),
+    border-color 0.4s var(--ease-out),
+    transform 0.4s var(--ease-out),
+    opacity 0.4s;
+}
+.btn:hover {
+  background: rgba(200, 135, 90, 0.28);
+  border-color: var(--gold);
+}
+.btn:disabled {
+  opacity: 0.35;
+  cursor: progress;
+}
+.btn--solid {
+  background: var(--copper);
+  border-color: var(--copper);
+  color: #1b130d;
+}
+.btn--solid:hover {
+  background: var(--gold);
+}
+.btn--sm {
+  padding: 9px 16px;
+  font-size: 10.5px;
+}
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  transition: border-color 0.3s;
+}
+.icon-btn:hover {
+  border-color: var(--gold);
+}
+
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+/* ------------------------------------------------------------ splash */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 70%, rgba(11, 31, 42, 0) 0%, rgba(11, 31, 42, 0.35) 70%);
+  transition: opacity 0.9s var(--ease);
+}
+.splash--out {
+  opacity: 0;
+  pointer-events: none;
+}
+.splash__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: 24px;
+}
+.splash__cta {
+  font-size: 13px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--offwhite);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+.splash__cta:disabled {
+  animation: none;
+  color: var(--muted);
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.progress {
+  width: 220px;
+  height: 1px;
+  background: var(--line);
+  position: relative;
+  overflow: hidden;
+}
+.progress > i {
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  transform-origin: left;
+  transition: transform 0.4s var(--ease-out);
+}
+.skip-hint {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.map-credit {
+  position: fixed;
+  bottom: 10px;
+  right: 14px;
+  z-index: 25;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  opacity: 0.7;
+  margin: 0;
+  text-align: right;
+  line-height: 1.6;
+}
+.map-credit a {
+  color: inherit;
+}
+
+/* ------------------------------------------------------------ top bar */
+
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 28px;
+  background: linear-gradient(to bottom, rgba(7, 20, 27, 0.7), rgba(7, 20, 27, 0));
+  transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+}
+.topbar--hidden {
+  opacity: 0;
+  transform: translateY(-20px);
+  pointer-events: none;
+}
+.nav {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.nav button {
+  padding: 9px 14px;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-radius: 999px;
+  transition: color 0.3s, background 0.3s;
+}
+.nav button:hover,
+.nav button[aria-current="true"] {
+  color: var(--offwhite);
+  background: rgba(243, 237, 228, 0.07);
+}
+.nav-toggle {
+  display: inline-grid;
+}
+
+/* ------------------------------------------------------------ breadcrumb */
+
+.crumbs {
+  position: fixed;
+  top: 86px;
+  left: 28px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.crumbs ol {
+  display: flex;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  align-items: center;
+}
+.crumbs li + li::before {
+  content: "›";
+  margin-right: 8px;
+  color: var(--faint);
+}
+.crumbs li button:hover {
+  color: var(--offwhite);
+}
+.crumbs li:last-child {
+  color: var(--offwhite);
+}
+
+/* ------------------------------------------------------------ legend */
+
+.legend {
+  position: fixed;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 15;
+  width: 300px;
+  padding: 22px 18px 16px;
+  max-height: calc(100vh - 200px);
+  overflow: auto;
+  transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+}
+.legend--hidden {
+  opacity: 0;
+  transform: translate(30px, -50%);
+  pointer-events: none;
+}
+.legend h2 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 26px;
+  margin: 6px 4px 14px;
+}
+.legend__zone {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 11px 8px;
+  border-radius: 10px;
+  transition: background 0.3s;
+}
+.legend__zone:hover,
+.legend__zone[aria-expanded="true"] {
+  background: rgba(243, 237, 228, 0.06);
+}
+.legend__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+  box-shadow: 0 0 12px var(--c);
+}
+.legend__name {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.legend__levels {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  font-weight: 400;
+}
+.legend__floors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px 8px 12px 30px;
+}
+.legend__floors button {
+  min-width: 36px;
+  padding: 5px 7px;
+  font-size: 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+}
+.legend__floors button:hover {
+  border-color: var(--c);
+  color: var(--offwhite);
+}
+.legend__foot {
+  margin: 10px 4px 0;
+  font-size: 11px;
+  color: var(--faint);
+  line-height: 1.5;
+}
+
+.tower-hint {
+  position: fixed;
+  left: 28px;
+  bottom: 28px;
+  z-index: 15;
+  max-width: 340px;
+  transition: opacity 0.7s var(--ease);
+}
+.tower-hint h1 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(30px, 3.2vw, 46px);
+  line-height: 1.02;
+  margin: 10px 0 12px;
+}
+.tower-hint p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* ------------------------------------------------------------ hover tooltip & 3D labels */
+
+.hover-tip {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  padding: 10px 14px;
+  border-left: 2px solid var(--accent);
+  background: rgba(8, 22, 29, 0.82);
+  backdrop-filter: blur(8px);
+  border-radius: 4px 10px 10px 4px;
+  transform: translate(18px, -50%);
+  white-space: nowrap;
+}
+.hover-tip strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 500;
+}
+.hover-tip span {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.geo-label {
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(243, 237, 228, 0.75);
+  white-space: nowrap;
+  text-align: center;
+  text-shadow: 0 1px 8px #000;
+}
+.geo-label small {
+  display: block;
+  letter-spacing: 0.2em;
+  color: rgba(243, 237, 228, 0.45);
+  margin-top: 3px;
+  font-size: 9px;
+}
+
+/* ------------------------------------------------------------ floor view */
+
+/* hotel floors: a short title while the camera dives in to the unit */
+/* hotel floor: the level number on a line of light across the facade, then the page fades to the unit */
+/* other floors: what the floor is for, with its imagery */
+.floor-view {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+.floor-info {
+  position: absolute;
+  top: 120px;
+  right: 32px;
+  width: 340px;
+  max-height: calc(100vh - 170px);
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 20px 20px 18px;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.floor-info h1 {
+  font-size: 40px;
+  font-weight: 500;
+  margin: 0;
+  line-height: 1;
+}
+.floor-info h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+.floor-info p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+.floor-info .btn {
+  align-self: flex-start;
+}
+.floor-nav {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ------------------------------------------------------------ unit in 3D */
+
+/* opens from the beige of the unit's 3D plan: the room fades in once its first 360° is up */
+.unit3d {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #ece2d3;
+}
+.unit3d__canvas {
+  opacity: 0;
+  transition: opacity 0.8s var(--ease);
+}
+.unit3d.is-ready .unit3d__canvas {
+  opacity: 1;
+}
+/* in from the 3D plan: the room the plan's camera flew into shows until the 360° is over it */
+.unit3d.is-over-plan {
+  background: transparent;
+}
+.unit3d.is-over-plan .unit3d__canvas {
+  transition: opacity 1.2s cubic-bezier(0.45, 0, 0.25, 1);
+}
+.unit3d > :not(.unit3d__canvas) {
+  transition: opacity 0.6s 0.5s var(--ease-out);
+}
+.unit3d:not(.is-ready) > :not(.unit3d__canvas) {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.unit3d__canvas {
+  position: absolute !important;
+  inset: 0;
+  touch-action: none;
+}
+.unit3d__hint {
+  margin-left: auto;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(27, 42, 51, 0.5);
+}
+/* hotspots on the floor where the other rooms of the tour are */
+.pano-spot {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  transform: translateY(-50%);
+}
+.pano-spot i {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  transition: transform 0.25s var(--ease-out), background 0.25s;
+}
+.pano-spot span {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(240, 236, 229, 0.88);
+  color: #1b2a33;
+  font-size: 11px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+.pano-spot:hover i,
+.pano-spot:focus-visible i {
+  transform: scale(1.15);
+  background: rgba(255, 255, 255, 0.5);
+}
+.pano-spot:hover span,
+.pano-spot:focus-visible span {
+  opacity: 1;
+  transform: none;
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chips button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+}
+.chips button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.specs {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.specs div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.specs dt {
+  color: var(--faint);
+}
+.specs dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* room card: frosted white over the room, bottom left, as in the reference walkthrough */
+.unit3d__card {
+  position: absolute;
+  left: clamp(16px, 3.5vw, 56px);
+  bottom: 92px;
+  width: min(390px, calc(100vw - 32px));
+  border-radius: 14px;
+  padding: 18px 20px 16px;
+  color: #1b2a33;
+  background: rgba(250, 249, 247, 0.8);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 22px 60px -28px rgba(20, 30, 40, 0.5);
+  animation: rise-card 0.8s 0.6s var(--ease-out) both;
+}
+@keyframes rise-card {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.unit3d__kicker,
+.unit3d__room {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(27, 42, 51, 0.5);
+}
+.unit3d__room {
+  margin-top: 10px;
+  color: color-mix(in srgb, var(--accent) 65%, #1b2a33);
+}
+.unit3d__card h2 {
+  margin: 6px 0 8px;
+  font-size: clamp(22px, 2vw, 27px);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+}
+.unit3d__card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(27, 42, 51, 0.68);
+}
+.unit3d__facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(27, 42, 51, 0.12);
+}
+.unit3d__facts div + div {
+  padding-left: 12px;
+  border-left: 1px solid rgba(27, 42, 51, 0.12);
+}
+.unit3d__facts dt {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(27, 42, 51, 0.45);
+}
+.unit3d__facts dd {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.unit3d__nav {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 14px;
+}
+.unit3d__card .icon-btn {
+  color: #1b2a33;
+  border-color: rgba(27, 42, 51, 0.2);
+  background: rgba(255, 255, 255, 0.6);
+}
+.unit3d__card .icon-btn:hover {
+  background: #fff;
+}
+/* where you stand: a small plan, bottom right */
+.unit3d__plan {
+  position: absolute;
+  right: clamp(16px, 3.5vw, 56px);
+  bottom: 92px;
+  width: 168px;
+  margin: 0;
+  padding: 10px 10px 8px;
+  border-radius: 12px;
+  background: rgba(250, 249, 247, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  animation: fade-in 0.8s 0.8s both;
+}
+.unit3d__plan svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 120px;
+}
+.unit3d__plan rect {
+  fill: rgba(27, 42, 51, 0.05);
+  stroke: rgba(27, 42, 51, 0.55);
+  stroke-width: 0.08;
+}
+.unit3d__plan .cone {
+  fill: color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: d 0.8s;
+}
+.unit3d__plan .me {
+  fill: var(--accent);
+  stroke: #fff;
+  stroke-width: 0.06;
+}
+.unit3d__plan .dot {
+  fill: rgba(27, 42, 51, 0.35);
+  cursor: pointer;
+}
+.unit3d__plan .dot:hover {
+  fill: #1b2a33;
+}
+.unit3d__plan figcaption {
+  margin-top: 6px;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(27, 42, 51, 0.5);
+}
+/* the tour as a line of stops along the bottom */
+.unit3d__timeline {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 48px);
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 9px 6px 7px;
+  border-radius: 999px;
+  background: rgba(247, 245, 241, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.unit3d__timeline button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(27, 42, 51, 0.5);
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+  transition: color 0.3s;
+}
+/* the line between dots */
+.unit3d__timeline button::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(27, 42, 51, 0.22);
+}
+.unit3d__timeline button:first-child::before {
+  left: 50%;
+}
+.unit3d__timeline button:last-child::before {
+  right: 50%;
+}
+.unit3d__timeline i {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid rgba(27, 42, 51, 0.35);
+  transition: transform 0.3s, background 0.3s;
+}
+.unit3d__timeline button.past i {
+  background: rgba(27, 42, 51, 0.45);
+  border-color: transparent;
+}
+.unit3d__timeline button[aria-current] {
+  color: #1b2a33;
+}
+.unit3d__timeline button[aria-current] i {
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: scale(1.5);
+}
+.unit3d__timeline button:hover {
+  color: #1b2a33;
+}
+.unit3d__note {
+  position: absolute;
+  right: 28px;
+  bottom: 10px;
+  margin: 0;
+  font-size: 10px;
+  color: rgba(27, 42, 51, 0.55);
+  pointer-events: none;
+}
+
+/* Chromium skips painting images inside a scrolling element that also has a
+   backdrop-filter, so scrollable glass panels use a denser plain background. */
+.floor-info.glass,
+.legend.glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(9, 26, 34, 0.86);
+}
+
+/* ------------------------------------------------------------ mobile */
+
+@media (max-width: 900px) {
+  .topbar {
+    padding: 14px 16px;
+  }
+  .wordmark {
+    height: 38px;
+  }
+  .crumbs {
+    top: 68px;
+    left: 16px;
+    right: 16px;
+  }
+  .crumbs ol {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    overflow: hidden;
+    font-size: 11px;
+  }
+  .crumbs li:not(:nth-last-child(-n + 2)) {
+    display: none;
+  }
+  .map-credit {
+    left: 12px;
+    right: 12px;
+    bottom: 8px;
+    font-size: 9px;
+    text-align: center;
+  }
+  .legend {
+    top: auto;
+    bottom: 64px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    transform: none;
+    max-height: 48vh;
+    padding: 14px 12px 10px;
+  }
+  .legend--hidden {
+    transform: translateY(30px);
+  }
+  .legend h2 {
+    display: none;
+  }
+  .tower-hint {
+    display: none;
+  }
+  .floor-info {
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 40px;
+    width: auto;
+    max-height: 46vh;
+    padding: 14px 16px;
+  }
+  .floor-info h1 {
+    font-size: 30px;
+  }
+  .unit3d__card {
+    left: 12px;
+    right: 12px;
+    bottom: 66px;
+    width: auto;
+    padding: 14px 16px 12px;
+  }
+  .unit3d__plan {
+    top: 150px;
+    bottom: auto;
+    right: 12px;
+    width: 104px;
+    padding: 8px;
+  }
+  .unit3d__plan figcaption {
+    display: none;
+  }
+  .unit3d__timeline {
+    left: 12px;
+    right: 12px;
+    bottom: 14px;
+    max-width: none;
+    transform: none;
+  }
+  .unit3d__card h2 {
+    font-size: 20px;
+  }
+  .unit3d__card p {
+    font-size: 11.5px;
+  }
+  .unit3d__facts {
+    margin-top: 10px;
+    padding-top: 9px;
+  }
+  .unit3d__note {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* the unit view is light: dark breadcrumb over it */
+body:has(.unit3d) .crumbs ol,
+body:has(.unit3d) .crumbs li:last-child,
+body:has(.unit3d) .crumbs li button:hover {
+  color: #1b2a33;
+}
+/* inside a room the backdrop varies: put the crumbs on a pill */
+body:has(.unit3d__card) .crumbs ol {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(240, 236, 229, 0.82);
+  backdrop-filter: blur(8px);
+}
+body:has(.unit3d) .crumbs li + li::before {
+  color: rgba(27, 42, 51, 0.45);
+}
+
+/* the fly-in film (FilmView): over the tower, then over the room as it opens */
+.film {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s linear;
+}
+.film.is-shown {
+  opacity: 1;
+}
+.film video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ------------------------------------------------------------ hotel floor: the unit as a 3D plan */
+
+/* the unit builds up over the floor in the tower; the screen then turns beige round it */
+.unit-plan {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  color: #2a2119;
+  pointer-events: none;
+}
+.unit-plan.is-covered {
+  pointer-events: auto;
+}
+.unit-plan {
+  transition: opacity 0.6s var(--ease);
+}
+.unit-plan.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+/* as the unit flies out, the tower behind it recedes (the whole picture eases
+   back, like a camera pulling away) while the beige closes in from the edges and
+   then fills the screen (WASH_MS in UnitPlanView). Transform and opacity only, so
+   the browser's compositor does it all, nothing is redrawn. */
+.unit-plan__veil,
+.unit-plan__bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.unit-plan__veil {
+  background: radial-gradient(70% 62% at 50% 45%, rgba(236, 226, 211, 0) 35%, rgba(236, 226, 211, 0.85) 80%, #e6dac8 100%);
+}
+.unit-plan__bg {
+  background: radial-gradient(120% 90% at 50% 45%, #f6efe4 0%, #ece2d3 60%, #e2d5c2 100%);
+}
+.unit-plan.is-washing .unit-plan__veil {
+  opacity: 1;
+  transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.unit-plan.is-washing .unit-plan__bg {
+  opacity: 1;
+  transition: opacity 1.3s cubic-bezier(0.45, 0, 0.25, 1) 0.35s;
+}
+.experience-canvas {
+  transform-origin: 50% 45%;
+  transition: transform 0.9s var(--ease);
+}
+body:has(.unit-plan.is-washing:not(.is-leaving)) .experience-canvas {
+  transform: scale(0.93);
+  transition: transform 1.7s cubic-bezier(0.45, 0, 0.25, 1);
+}
+.unit-plan.is-reduced .unit-plan__veil,
+.unit-plan.is-reduced .unit-plan__bg {
+  transition: none;
+}
+/* Step inside: the words go while the camera flies into the room */
+.unit-plan.is-covered.is-entering .unit-plan__top,
+.unit-plan.is-covered.is-entering .unit-plan__title {
+  animation: plan-words-out 0.5s var(--ease) forwards;
+  pointer-events: none;
+}
+@keyframes plan-words-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.unit-plan__canvas {
+  position: absolute !important;
+  inset: 0;
+}
+/* the plan's canvas: parked out of sight, full size, until a hotel floor takes it */
+.unit-plan__park {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.unit-plan__slot,
+.unit-plan__host {
+  position: absolute;
+  inset: 0;
+}
+.unit-plan__top,
+.unit-plan__title {
+  visibility: hidden;
+}
+.unit-plan.is-covered .unit-plan__top,
+.unit-plan.is-covered .unit-plan__title {
+  visibility: visible;
+}
+.unit-plan__top {
+  position: absolute;
+  top: 22px;
+  left: 28px;
+  right: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.unit-plan__top > * {
+  pointer-events: auto;
+}
+.unit-plan__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px 9px 12px;
+  border: 1px solid rgba(42, 33, 25, 0.22);
+  border-radius: 999px;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  font-weight: 600;
+  transition: border-color 0.3s, background 0.3s;
+}
+.unit-plan__back:hover {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.4);
+}
+.unit-plan__crumbs {
+  color: rgba(42, 33, 25, 0.6);
+}
+.unit-plan__crumbs b {
+  color: #2a2119;
+  font-weight: 700;
+}
+.unit-plan__status {
+  color: rgba(42, 33, 25, 0.55);
+}
+.unit-plan__title {
+  position: absolute;
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+}
+.unit-plan.is-covered .unit-plan__title {
+  animation: plan-title 0.9s 0.6s var(--ease-out) forwards;
+}
+@keyframes plan-title {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.unit-plan.is-reduced .unit-plan__title {
+  animation: none;
+  opacity: 1;
+}
+.unit-plan__title h1 {
+  margin: 0;
+  font-size: clamp(40px, 5vw, 64px);
+  font-weight: 400;
+  line-height: 1;
+}
+.unit-plan__title p {
+  margin: 0 0 10px;
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(42, 33, 25, 0.6);
+}
+.unit-plan__title .btn {
+  pointer-events: auto;
+  color: #1b130d;
+}
+@media (max-width: 700px) {
+  .unit-plan__crumbs {
+    display: none;
+  }
+}
+
+.topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

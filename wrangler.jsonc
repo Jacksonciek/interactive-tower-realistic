@@ -1,0 +1,28 @@
+// Cloudflare Workers config for the OpenNext build (npm run deploy).
+// The Worker on Cloudflare is called "interactive-property": the name below and
+// the WORKER_SELF_REFERENCE service binding must both use that name, otherwise
+// the deploy fails with "Service binding 'WORKER_SELF_REFERENCE' references
+// Worker ... which was not found" (code 10143).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "interactive-tower",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "interactive-tower"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

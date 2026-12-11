@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "voicestudio": {
+      "commit": "14c39c2629adc8713a7b8f833dd29a451014e0d0",
+      "computedHash": "6be5d454355930839c1b2636f64199ce4087dc8e0243da74bd1fc5b90918932a",
+      "skillPath": "skills/voicestudio/SKILL.md",
+      "source": "debpalash/VoiceStudio",
+      "sourceType": "github"
+    },
+    "voicestudio-maintainer": {
+      "commit": "14c39c2629adc8713a7b8f833dd29a451014e0d0",
+      "computedHash": "b92c4f96f2c4d30fe8f2c994215d8da83e21f3a52b520404276733f8e1c27f19",
+      "skillPath": "skills/voicestudio-maintainer/SKILL.md",
+      "source": "debpalash/VoiceStudio",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
