@@ -47,7 +47,20 @@ for (let i = 0; i < 24; i++) {
   const a = opening + (i / 24) * Math.PI * 2;
   views.push([r1(Math.sin(a) * 95), 85, r1(Math.cos(a) * 95)]);
 }
-const spec = { target, fov: 50, size: [2880, 1620], tower: { fov: 32, size: [1200, 2000] }, close, views };
+// and along the last stretch of the intro flight, so the city is right all the way down from the
+// clouds. The same path as CameraRig's flightAt: render these again if that changes.
+const end = { dist: Math.hypot(230, 150 - target[1], 340), yaw: Math.atan2(-230, 340), pitch: 0 };
+end.pitch = Math.asin((150 - target[1]) / end.dist);
+const start = { target: [-600, 0, 1200], dist: 30000, yaw: -0.34, pitch: 1.02 };
+const flight = { from: views.length, fov: 50, targets: [] };
+for (const dist of [3700, 2600, 1850, 1330, 960, 690]) {
+  const k = Math.log(dist / start.dist) / Math.log(end.dist / start.dist), kt = Math.min(1, k * 1.6);
+  const at = start.target.map((v, i) => v + (target[i] - v) * kt);
+  const yaw = start.yaw + (end.yaw - start.yaw) * k, p = start.pitch + (end.pitch - start.pitch) * k;
+  flight.targets.push(at.map(r1));
+  views.push([r1(at[0] + Math.cos(p) * Math.sin(yaw) * dist), r1(at[1] + Math.sin(p) * dist), r1(at[2] - Math.cos(p) * Math.cos(yaw) * dist)]);
+}
+const spec = { target, fov: 50, size: [2880, 1620], tower: { fov: 32, size: [1200, 2000] }, close, flight, views };
 fs.writeFileSync(path.join(ROOT, "blender", "city-views.json"), JSON.stringify(spec));
 fs.writeFileSync(path.join(out, "views.json"), JSON.stringify(spec));
 
@@ -55,10 +68,11 @@ fs.writeFileSync(path.join(out, "views.json"), JSON.stringify(spec));
 const jobs = process.argv.slice(2);
 const web = async (name, size, quality) => {
   const from = path.join(raw, `${name}.${name.startsWith("tower") ? "png" : "jpg"}`);
-  const to = path.join(out, `${name}${size === "m" ? "-m" : ""}.webp`);
+  const to = path.join(out, `${name}${size && `-${size}`}.webp`);
   if (!fs.existsSync(from) || (fs.existsSync(to) && fs.statSync(to).mtimeMs > fs.statSync(from).mtimeMs)) return;
   const img = sharp(from);
   if (size === "m") img.resize(1600);
+  if (size === "s") img.resize(name.startsWith("tower") ? 480 : 960);
   await img.webp({ quality }).toFile(to);
 };
 const convert = async () => {
@@ -66,7 +80,9 @@ const convert = async () => {
     const n = `view-${String(i).padStart(3, "0")}`;
     await web(n, "", 80);
     await web(n, "m", 76);
+    await web(n, "s", 76); // small copies, all held at once (PhotoCity)
     await web(n.replace("view", "tower"), "", 84);
+    await web(n.replace("view", "tower"), "s", 80);
   }
   await web("sky", "", 88);
   for (const f of ["city-near.glb", "city-far.glb", "trees.json"]) if (fs.existsSync(path.join(raw, f))) fs.copyFileSync(path.join(raw, f), path.join(out, f));

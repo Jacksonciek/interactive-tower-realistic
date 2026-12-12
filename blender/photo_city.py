@@ -348,4 +348,6 @@ for job in JOBS:
             continue
         for i in which:
             at = close if i >= close["from"] else spec
+            if i >= spec["flight"]["from"]:  # on the way down from the clouds
+                at = {"target": spec["flight"]["targets"][i - spec["flight"]["from"]], "fov": spec["flight"]["fov"]}
             shot(f"view-{i:03d}", spec["views"][i], at["target"], at["fov"], spec["size"], False)

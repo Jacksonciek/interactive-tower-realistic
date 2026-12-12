@@ -6,6 +6,9 @@ import { FOOTPRINT_BOUNDS, type Pt } from "@/data/plans";
 export const PLAN_CX = (FOOTPRINT_BOUNDS[0] + FOOTPRINT_BOUNDS[2]) / 2;
 export const PLAN_CY = (FOOTPRINT_BOUNDS[1] + FOOTPRINT_BOUNDS[3]) / 2;
 
+/** the tower's camera, for the plan that takes a floor over from it (written by CameraRig, read by FacilityPlan) */
+export const TOWER_VIEW = { pos: new THREE.Vector3(), target: new THREE.Vector3(), fov: 38 };
+
 export const planToWorld = (px: number, py: number): [number, number] => [-(px - PLAN_CX), -(py - PLAN_CY)];
 
 /** Shape for ExtrudeGeometry; after geometry.rotateX(-π/2): world = (sx, h, -sy). */

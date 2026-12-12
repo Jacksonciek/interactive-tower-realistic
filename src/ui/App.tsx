@@ -13,6 +13,8 @@ import HoverTip from "./HoverTip";
 import FloorView from "./FloorView";
 import UnitPlanView from "./UnitPlanView";
 import UnitView from "./UnitView";
+import FacilityPlanView from "./FacilityPlanView";
+import Stats from "./Stats";
 
 const Experience = dynamic(() => import("@/scene/Experience"), { ssr: false });
 
@@ -117,8 +119,10 @@ export default function App() {
       <Legend />
       <HoverTip />
       <FloorView />
+      <FacilityPlanView />
       <UnitPlanView />
       <UnitView />
+      <Stats />
       <Splash />
     </main>
   );

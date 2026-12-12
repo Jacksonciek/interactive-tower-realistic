@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { AdaptiveDpr, Environment, Lightformer, Preload } from "@react-three/drei";
+import { Environment, Lightformer, PerformanceMonitor, Preload } from "@react-three/drei";
 import * as THREE from "three";
 import { useStore } from "@/lib/store";
 import { SITE_YAW } from "@/config";
@@ -24,8 +24,15 @@ THREE.setConsoleFunction((level: string, message: string, ...params: unknown[]) 
 });
 import CameraRig from "./CameraRig";
 
+// Pixels drawn per CSS pixel. It starts at the screen's own (at most 2, phones 1.5) and steps
+// down on computers that cannot keep up, but never below one: that shows as a blur.
+const MAX_DPR = 2;
+const MAX_DPR_MOBILE = 1.5;
+const MIN_DPR = 1;
+
 export default function Experience() {
   const mobile = useStore((s) => s.mobile);
+  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio, mobile ? MAX_DPR_MOBILE : MAX_DPR));
   const phase = useStore((s) => s.phase);
   const film = useStore((s) => s.film);
   const planCover = useStore((s) => s.planCover);
@@ -36,7 +43,7 @@ export default function Experience() {
     <Canvas
       className="experience-canvas"
       frameloop={frameloop}
-      dpr={mobile ? [1, 1.5] : [1, 2]}
+      dpr={dpr}
       camera={{ fov: mobile ? 50 : 38, near: 1, far: 12000, position: [0, 1900, -2600] }}
       gl={{ antialias: true, powerPreference: "high-performance", alpha: false }}
       onCreated={({ gl, scene }) => {
@@ -70,7 +77,10 @@ export default function Experience() {
         <ReadySignal />
       </Suspense>
       <CameraRig />
-      <AdaptiveDpr pixelated={false} />
+      {/* not during the splash, when loading makes every computer look slow */}
+      {(phase === "tower" || phase === "floor") && frameloop === "always" && (
+        <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(Math.min(MIN_DPR, d), d * 0.8))} />
+      )}
     </Canvas>
   );
 }

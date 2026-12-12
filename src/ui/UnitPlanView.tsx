@@ -35,15 +35,16 @@ export default function UnitPlanView() {
   const tour = lv ? walkthroughForZone(lv.zone) : null;
   const key = lv && tour ? lv.id : null;
 
-  // while the visitor looks at the tower: the units' models and baked light are
+  // before the visitor sets off, or else while they look at the tower: the units' models and baked light are
   // fetched, and the plan's canvas is made (parked out of sight till a hotel floor)
+  const sceneReady = useStore((s) => s.sceneReady);
   const [warm, setWarm] = useState(false);
   useEffect(() => {
-    if (phase !== "tower") return;
+    if (phase !== "tower" && !(phase === "splash" && sceneReady)) return;
     void import("@/scene/unit/UnitPlan").then((m) => m.preloadUnitPlans(Object.values(WALKTHROUGHS).map((t) => t.model)));
-    const t = setTimeout(() => setWarm(true), 1200);
+    const t = setTimeout(() => setWarm(true), phase === "splash" ? 50 : 1200);
     return () => clearTimeout(t);
-  }, [phase]);
+  }, [phase, sceneReady]);
   const park = useRef<HTMLDivElement>(null);
   const [host] = useState(() => (typeof document === "undefined" ? null : Object.assign(document.createElement("div"), { className: "unit-plan__host" })));
   useLayoutEffect(() => {

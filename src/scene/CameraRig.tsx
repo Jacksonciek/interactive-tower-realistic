@@ -11,6 +11,7 @@ import { TOWER_HEIGHT, levelById, levelsInZone, type ZoneId } from "@/data/floor
 import { COVER_MAP, COVER_SPLASH, cloudState } from "./Clouds";
 import { walkthroughForZone } from "@/data/units";
 import { BUILD, unitFocus, unitLook } from "./tower/FloorBuild";
+import { TOWER_VIEW } from "./tower/geometry";
 
 // Splash: above a solid sea of cloud, looking out across it.
 const SPLASH_POS = new THREE.Vector3(0, 1900, -2600);
@@ -267,6 +268,9 @@ export default function CameraRig() {
   useFrame(() => {
     fitToAltitude(camera, scene.fog instanceof THREE.FogExp2 ? scene.fog : null);
     const s = useStore.getState();
+    TOWER_VIEW.pos.copy(camera.position);
+    TOWER_VIEW.target.copy(target.current);
+    TOWER_VIEW.fov = camera.fov;
     const c = controls.current;
     if (!c) return;
     const orbiting = s.phase === "tower" && !tween.current;

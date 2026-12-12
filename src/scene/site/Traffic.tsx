@@ -11,6 +11,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import { photo } from "./PhotoCity";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useStore } from "@/lib/store";
 import { lineProfiles, type Line } from "./geometry";
@@ -254,6 +255,8 @@ export default function Traffic({ lines }: { lines: Line[] }) {
   useFrame((state, dt) => {
     const list = meshes.current;
     if (!list[0]) return;
+    // under the photographed city (PhotoCity) no car is drawn: nothing to move
+    if (photo.value >= 1) return;
     const far = state.camera.position.y > 7000;
     for (const mesh of list) if (mesh) mesh.visible = !far;
     if (points.current) points.current.visible = !far;

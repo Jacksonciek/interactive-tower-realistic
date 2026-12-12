@@ -7,7 +7,7 @@
 // or behind it. `cloudState.cover` thins the layer from the splash's solid
 // cloud sea to scattered cumulus over the map.
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useStore } from "@/lib/store";
@@ -112,6 +112,9 @@ function makeNoise(size: number) {
 /** Ray-march resolution relative to CSS pixels: clouds are soft, so a coarse pass is enough. */
 const SCALE_DESKTOP = 0.42;
 const SCALE_MOBILE = 0.3;
+/** Down by the tower the clouds are far off and hardly change: march them every few frames only. */
+const LOW = 600;
+const EVERY = 3;
 
 const triangle = () => {
   const g = new THREE.BufferGeometry();
@@ -303,20 +306,23 @@ export default function Clouds() {
         uInvProj: { value: new THREE.Matrix4() },
         uCamWorld: { value: new THREE.Matrix4() },
         uViewProj: { value: new THREE.Matrix4() },
+        uMarchProj: { value: new THREE.Matrix4() },
         uBase: { value: CLOUD_BASE },
         uTop: { value: CLOUD_TOP },
       },
       vertexShader: FULLSCREEN_VS,
       fragmentShader: /* glsl */ `
         uniform sampler2D uClouds;
-        uniform mat4 uInvProj, uCamWorld, uViewProj;
+        uniform mat4 uInvProj, uCamWorld, uViewProj, uMarchProj;
         uniform float uBase, uTop;
         varying vec2 vNdc;
         void main() {
-          vec4 c = texture2D(uClouds, vNdc * 0.5 + 0.5);
-          if (c.a < 0.004) discard;
           vec4 vp = uInvProj * vec4(vNdc, 1.0, 1.0);
           vec3 rd = normalize(mat3(uCamWorld) * normalize(vp.xyz / vp.w));
+          // the march may be a few frames old: look the ray up where it was then
+          vec4 was = uMarchProj * vec4(rd, 0.0);
+          vec4 c = texture2D(uClouds, was.xy / was.w * 0.5 + 0.5);
+          if (c.a < 0.004) discard;
           vec3 ro = cameraPosition;
           float t0 = 0.0;
           if (ro.y < uBase) t0 = (uBase - ro.y) / max(rd.y, 1e-5);
@@ -335,7 +341,12 @@ export default function Clouds() {
     return { target, march, scene, ortho, composite, quadGeo: triangle() };
   }, []);
 
+  /** frames since the last march, and which way the camera looked then */
+  const march = useRef({ age: Infinity, dir: new THREE.Vector3(), fov: 0 });
+  const dir = useMemo(() => new THREE.Vector3(), []);
+
   useEffect(() => {
+    march.current.age = Infinity; // resizing empties the target
     const k = mobile ? SCALE_MOBILE : SCALE_DESKTOP;
     pass.target.setSize(Math.max(2, Math.round(size.width * k)), Math.max(2, Math.round(size.height * k)));
   }, [size.width, size.height, mobile, pass]);
@@ -363,6 +374,15 @@ export default function Clouds() {
     c.uInvProj.value.copy(camera.projectionMatrixInverse);
     c.uCamWorld.value.copy(camera.matrixWorld);
     c.uViewProj.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    // low down the last march does for a few frames, unless the view swings away from it
+    const last = march.current;
+    const fov = (camera as THREE.PerspectiveCamera).fov;
+    camera.getWorldDirection(dir);
+    if (camera.position.y < LOW && ++last.age < EVERY && last.fov === fov && last.dir.dot(dir) > 0.9995) return;
+    last.age = 0;
+    last.fov = fov;
+    last.dir.copy(dir);
+    c.uMarchProj.value.copy(c.uViewProj.value);
     // ray-march into the small target before the main render
     const prev = gl.getRenderTarget();
     const clear = gl.getClearColor(new THREE.Color());

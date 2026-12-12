@@ -11,7 +11,25 @@ export default function Splash() {
   const { progress, active } = useProgress();
   const [gone, setGone] = useState(false);
 
-  const done = ready && !active;
+  // loaded, but the floor plans are still being set up behind the clouds (UnitPlanView,
+  // FacilityPlanView): wait for the page to run smoothly, or the flight would start with a jerk
+  const loaded = ready && !active;
+  const [smooth, setSmooth] = useState(false);
+  useEffect(() => {
+    if (!loaded || smooth) return;
+    const start = performance.now();
+    let last = start, jerk = start + 300, id = 0;
+    const tick = () => {
+      const now = performance.now();
+      if (now - last > 60) jerk = now;
+      last = now;
+      if (now - jerk > 500 || now - start > 4000) setSmooth(true);
+      else id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [loaded, smooth]);
+  const done = smooth;
   const pct = done ? 100 : Math.min(96, Math.max(8, progress));
 
   useEffect(() => {

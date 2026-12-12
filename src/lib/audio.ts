@@ -25,16 +25,29 @@ function getMusic() {
   return music;
 }
 
+let fadeFrame = 0;
+
 function fade(el: HTMLAudioElement, to: number, ms = 1200, then?: () => void) {
+  cancelAnimationFrame(fadeFrame);
   const from = el.volume;
   const start = performance.now();
   const step = (t: number) => {
-    const k = Math.min(1, (t - start) / ms);
+    // rAF passes the frame start time, which can be a few ms before `start`
+    const k = Math.min(1, Math.max(0, (t - start) / ms));
     el.volume = from + (to - from) * k;
-    if (k < 1) requestAnimationFrame(step);
+    if (k < 1) fadeFrame = requestAnimationFrame(step);
     else then?.();
   };
-  requestAnimationFrame(step);
+  fadeFrame = requestAnimationFrame(step);
+}
+
+function playMusic(ms: number) {
+  // drop a running mute fade now, so it can't pause the music while play() is pending
+  cancelAnimationFrame(fadeFrame);
+  const m = getMusic();
+  m.play().then(() => {
+    if (!muted) fade(m, MUSIC_VOLUME, ms);
+  }).catch(() => {});
 }
 
 export function playSfx(name: Sfx) {
@@ -53,8 +66,7 @@ export function playSfx(name: Sfx) {
 export function startAudio() {
   unlocked = true;
   if (muted) return;
-  const m = getMusic();
-  m.play().then(() => fade(m, MUSIC_VOLUME, 2500)).catch(() => {});
+  playMusic(2500);
 }
 
 export function isMuted() {
@@ -66,9 +78,10 @@ export function setMuted(v: boolean) {
   localStorage.setItem(KEY, v ? "1" : "0");
   listeners.forEach((l) => l(v));
   if (!unlocked) return;
-  const m = getMusic();
-  if (v) fade(m, 0, 500, () => m.pause());
-  else m.play().then(() => fade(m, MUSIC_VOLUME, 1200)).catch(() => {});
+  if (v) {
+    const m = getMusic();
+    fade(m, 0, 500, () => m.pause());
+  } else playMusic(1200);
 }
 
 export function onMutedChange(l: (m: boolean) => void) {

@@ -120,6 +120,10 @@ function bakedLight(scene: THREE.Object3D, url: string): Baked {
   return { map, intensity: intensity * BAKED_EXPOSURE };
 }
 
+// singlePass: three.js draws a two-sided transparent mesh twice and rebuilds its material
+// both times, every frame. With some 150 of them in the tower that alone took most of a
+// frame's time, so every material here sets forceSinglePass.
+
 /** Unlit material carrying the baked light; the authored colour and texture stay. */
 function toBaked(src: THREE.MeshStandardMaterial, baked: NonNullable<Baked>): BakedMat {
   const m = new THREE.MeshBasicMaterial({
@@ -130,6 +134,7 @@ function toBaked(src: THREE.MeshStandardMaterial, baked: NonNullable<Baked>): Ba
     lightMapIntensity: baked.intensity,
     side: src.side,
     transparent: true,
+    forceSinglePass: true, // see singlePass
     opacity: src.opacity,
   }) as BakedMat;
   m.userData = { base: src.opacity, color: src.color.clone(), baked: true };
@@ -168,6 +173,7 @@ function siteMaterials(scene: THREE.Object3D, baked: Baked) {
     if (!m.isMesh || isBaked(m.material)) return;
     const f = (m.material as THREE.Material).clone() as BakedMat;
     f.transparent = true;
+    f.forceSinglePass = true; // see singlePass
     f.userData = { base: f.opacity, color: new THREE.Color() };
     m.material = f;
     mats.push(f);
@@ -226,6 +232,7 @@ function floorApplier(root: THREE.Object3D, lv: Level, baked: Baked) {
       if (!f) {
         f = withPictures(src.clone() as Faded, mine, glow);
         f.transparent = true;
+        f.forceSinglePass = true;
         f.userData = { base: src.opacity, emissive: src.emissive.clone(), ei: src.emissiveIntensity };
         cloned.set(src, f);
         extras.push(f);
