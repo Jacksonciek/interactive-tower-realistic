@@ -20,6 +20,7 @@ import { buildingGeometry, flatPolygons, infillTreePoints, lineList, lineToPolyg
 import { createBuildingMaterial, createGroundMaterial, createPavementMaterial, createRoadMaterial, createWaterMaterial } from "./site/materials";
 import Traffic from "./site/Traffic";
 import Trees, { type Tree } from "./site/Trees";
+import PhotoCity, { loadPhotoCity } from "./site/PhotoCity";
 
 const noRaycast = () => null;
 
@@ -31,6 +32,8 @@ const COAST: [number, number, number, number, number] = [-10000, -7000, 10000, 7
 
 export default function City() {
   const site = use(loadSite());
+  const photos = use(loadPhotoCity());
+  const live = useRef<THREE.Group>(null);
   const mobile = useStore((s) => s.mobile);
   const reach = mobile ? 1900 : 3400;
 
@@ -107,6 +110,8 @@ export default function City() {
 
   return (
     <group>
+      {photos && <PhotoCity data={photos} live={live} />}
+      <group ref={live}>
       {/* southern Johor and Singapore, seen from high up */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -4, 0]} material={mats.region} renderOrder={-2} raycast={noRaycast}>
         <planeGeometry args={[REGION_RECT[2], REGION_RECT[3]]} />
@@ -124,6 +129,7 @@ export default function City() {
       <Pillars items={scene.pillars} material={mats.pillar} />
       <Trees items={trees} opacity={opacity} />
       <Traffic lines={scene.roadLines} />
+      </group>
       <GeoLabels />
     </group>
   );

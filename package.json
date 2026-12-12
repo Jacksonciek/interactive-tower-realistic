@@ -16,7 +16,8 @@
     "panos": "node scripts/render-panos.mjs",
     "flyin": "node scripts/render-flyin.mjs",
     "backdrops": "node scripts/render-backdrops.mjs",
-    "city-tex": "node scripts/render-city-textures.mjs"
+    "city-tex": "node scripts/render-city-textures.mjs",
+    "city-views": "node scripts/render-city-views.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

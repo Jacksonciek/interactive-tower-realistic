@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { SITE_YAW } from "@/config";
 import { SUN_DIR, SUNSET_GLSL } from "../sunset";
+import { photoTower } from "../site/PhotoCity";
 
 // Shared uniform so every floor's LED facade animates in sync.
 export const facadeTime = { value: 0 };
@@ -71,6 +72,8 @@ export function createFacadeMaterial(opts: { led: number; base: string; glassine
       uniform vec3 uZone, uBase, uSun;
       uniform vec2 uHalf;
       ${SUNSET_GLSL}
+      ${photoTower.glsl}
+      uniform float uPhoto;
       varying vec3 vWorld;
       varying vec3 vNormalW;
 
@@ -190,6 +193,8 @@ export function createFacadeMaterial(opts: { led: number; base: string; glassine
         // rooms show through the glazing, but barely through the LED mesh
         col += rooms * (1.0 - cover * 0.9);
 
+        vec3 ledLight = vec3(0.0); // what the LEDs add over the picture of the tower
+        float meshDark = 0.0;
         if (cover > 0.0) {
           vec3 img = ledImage(vec2(u, y), uTime, hz);
           // dot grid, filtered when the dots get smaller than a pixel
@@ -204,6 +209,8 @@ export function createFacadeMaterial(opts: { led: number; base: string; glassine
           float bar = (1.0 - smoothstep(0.05, 0.05 + px, abs(gd.y))) * (1.0 - dotMask) * near;
           vec3 halo = img * exp(-dot(gd, gd) / 0.09) * 0.35 * near;
           col = mix(col, col * 0.18 + led + halo, cover);
+          ledLight = (led + halo) * cover;
+          meshDark = cover * mix(0.45, 0.6, bar);
           col = mix(col, vec3(0.03, 0.032, 0.035), bar * cover * 0.6);
           // the glazing behind the mesh still mirrors the sky at grazing angles
           col += skyRefl * fres * 0.25 * cover;
@@ -217,11 +224,26 @@ export function createFacadeMaterial(opts: { led: number; base: string; glassine
         float alpha = uOpacity * mix(0.95, 0.99, fres);
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
+        // the path-traced picture of this spot, LEDs off, with the live LEDs shining over it
+        vec4 pic = towerSlides(vWorld, n);
+        pic.a *= uPhoto;
+        if (pic.a > 0.0) {
+          vec3 shine = ledLight;
+          #ifdef TONE_MAPPING
+            shine = toneMapping(shine);
+          #endif
+          vec3 lit = pic.rgb * (1.0 - meshDark);
+          lit = 1.0 - (1.0 - clamp(lit, 0.0, 1.0)) * (1.0 - clamp(shine, 0.0, 1.0));
+          lit = mix(lit, uZone * 0.8 + lit * 0.35, uHighlight * 0.65);
+          lit *= 1.0 - uDim * 0.6;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, lit, pic.a);
+        }
         #include <colorspace_fragment>
         #include <fog_fragment>
       }
     `,
   });
+  Object.assign(mat.uniforms, photoTower.uniforms, { uPhoto: { value: 1 } });
   // UniformsUtils.merge clones every uniform, so share the clock afterwards
   mat.uniforms.uTime = facadeTime;
   return mat;

@@ -21,6 +21,7 @@ import { createEdgeMaterial, createFacadeMaterial } from "./materials";
 import { facadeFor } from "./facade";
 import { levelIdFromName, type FloorRegistry, type FloorVisual } from "./registry";
 import type { Tree } from "../site/Trees";
+import { photo, photoTower } from "../site/PhotoCity";
 import { SITE_YAW } from "@/config";
 
 type Props = { url: string; registry: FloorRegistry; onReady?: () => void };
@@ -44,6 +45,9 @@ export default function GlbTower({ url, registry, onReady }: Props) {
     const lv = levelById(s.levelId);
     const seeBelow = (s.phase === "floor" || s.phase === "unit") && !!lv && lv.elevation < 0;
     const o = (siteOpacity.current = THREE.MathUtils.damp(siteOpacity.current, seeBelow ? 0.12 : 1, 4, dt));
+    // the plaza is in the pictures of the city too (site/PhotoCity.tsx)
+    const plaza = scene.getObjectByName("Site");
+    if (plaza) plaza.visible = photo.value < 1;
     for (const m of site) {
       m.opacity = m.userData.base * o;
       m.depthWrite = o > 0.95;
@@ -171,15 +175,44 @@ function siteMaterials(scene: THREE.Object3D, baked: Baked) {
   return mats;
 }
 
+/**
+ * Other parts of a floor (slab edges, crown, terraces) show the path-traced pictures of the tower too.
+ * `mine` = how much of it this floor shows: none once it lifts away or opens.
+ */
+function withPictures<T extends THREE.Material>(m: T, mine: { value: number }, glow: { value: THREE.Vector4 }): T {
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, photoTower.uniforms, { uPhoto: mine, uGlow: glow });
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vPicWorld;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvPicWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", `#include <common>\nvarying vec3 vPicWorld;\nuniform float uPhoto;\nuniform vec4 uGlow;\n${photoTower.glsl}`)
+      .replace(
+        "#include <colorspace_fragment>",
+        /* glsl */ `
+        vec3 picN = normalize(cross(dFdx(vPicWorld), dFdy(vPicWorld)));
+        if (dot(picN, cameraPosition - vPicWorld) < 0.0) picN = -picN;
+        vec4 pic = towerSlides(vPicWorld, picN);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(pic.rgb, uGlow.rgb, uGlow.a), pic.a * uPhoto);
+        #include <colorspace_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => "pictures";
+  return m;
+}
+
 function floorApplier(root: THREE.Object3D, lv: Level, baked: Baked) {
   const isRoof = lv.id === "Roof";
   const facade = createFacadeMaterial(facadeFor(lv));
   const facadeBase = isRoof ? 0.35 : 1;
-  const edge = createEdgeMaterial(ZONES[lv.zone].color);
+  const mine = facade.uniforms.uPhoto as { value: number };
+  const glow = { value: new THREE.Vector4() }; // zone colour and how much of it
+  const edge = withPictures(createEdgeMaterial(ZONES[lv.zone].color), mine, glow);
   const extras: Faded[] = [];
   const cloned = new Map<THREE.Material, Faded>();
   // no sunset reaches the basements: they keep the live lights
   const bakedMats = swapBaked(root, lv.elevation < 0 ? null : baked, (n) => n === "LED_Facade" || n === "Slab");
+  for (const m of bakedMats) withPictures(m, mine, glow);
 
   root.traverse((c) => {
     const m = c as THREE.Mesh;
@@ -191,7 +224,7 @@ function floorApplier(root: THREE.Object3D, lv: Level, baked: Baked) {
     else {
       let f = cloned.get(src);
       if (!f) {
-        f = src.clone() as Faded;
+        f = withPictures(src.clone() as Faded, mine, glow);
         f.transparent = true;
         f.userData = { base: src.opacity, emissive: src.emissive.clone(), ei: src.emissiveIntensity };
         cloned.set(src, f);
@@ -203,6 +236,10 @@ function floorApplier(root: THREE.Object3D, lv: Level, baked: Baked) {
 
   return (v: FloorVisual, zone: THREE.Color) => {
     const u = facade.uniforms;
+    mine.value = v.opacity * (1 - v.cutaway);
+    // floors under the chosen one darken instead
+    if (v.dim > v.highlight) glow.value.set(0, 0, 0, v.dim * 0.6);
+    else glow.value.set(zone.r, zone.g, zone.b, v.highlight * 0.35);
     u.uHighlight.value = v.highlight;
     u.uOpacity.value = facadeBase * v.opacity * (1 - v.cutaway * 0.92);
     u.uDim.value = v.dim;
