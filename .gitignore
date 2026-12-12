@@ -29,3 +29,5 @@ __pycache__/
 # Cloudflare / OpenNext build output
 .open-next/
 .wrangler/
+/renders/city/
+/renders/city.log
