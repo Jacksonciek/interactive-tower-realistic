@@ -23,6 +23,8 @@ type State = {
   reducedMotion: boolean;
   /** phones and tablets: whether the Explore by floor sheet is showing (open on arrival) */
   legendOpen: boolean;
+  /** trees on the tower's plaza, world [x, z, scale, kind, y] (GlbTower → City's trees) */
+  plazaTrees: [number, number, number, number, number?][];
   /** a hotel floor's 3D plan covers the whole screen (the tower can stop drawing) */
   planCover: boolean;
   /** the 3D plan is kept under the 360° view, which fades in over it (Step inside) */
@@ -60,6 +62,7 @@ export const useStore = create<State>((set, get) => ({
   mobile: false,
   reducedMotion: false,
   legendOpen: true,
+  plazaTrees: [],
   planCover: false,
   planHold: false,
 

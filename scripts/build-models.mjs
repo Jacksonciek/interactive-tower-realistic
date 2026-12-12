@@ -1,7 +1,7 @@
 // Builds the Blender models in public/models/ from the scripts in blender/:
 //
 //   npm run models              # tower + both unit interiors
-//   npm run models -- tower     # only one of: tower, unit-a1, unit-premier
+//   npm run models -- tower     # only one of: tower, unit-a1, unit-premier, trees
 //
 // The tower script reads the same floor sequence and footprint the site uses
 // (src/data/floors.ts, src/data/plans.ts), exported here to blender/spec.json,
@@ -57,6 +57,7 @@ const jobs = [
   ["tower", "tower.py"],
   ["unit-a1", "unit_a1.py"],
   ["unit-premier", "unit_premier.py"],
+  ["trees", "trees.py"],
 ].filter(([name]) => !only || only === name);
 
 for (const [name, script] of jobs) {

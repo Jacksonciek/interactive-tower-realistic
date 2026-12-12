@@ -105,6 +105,39 @@ def daylight(sun_from, sun_strength=3.5, sun_angle=2.5, sky=(0.78, 0.86, 1.0), s
     return o
 
 
+def sunset(sun_from=(-1.0, 0.07, 0.28), elevation_deg=2.5, rotation_deg=254, sky_strength=0.35, sun_strength=6.0):
+    """The site's sunset (as blender/render.py: SUNSET_*, SUN_TOWER): physical sky
+    and a low orange sun. sun_from: direction towards the sun in three space."""
+    sc = bpy.context.scene
+    w = bpy.data.worlds.new("Sunset")
+    w.use_nodes = True
+    nt = w.node_tree
+    sky = nt.nodes.new("ShaderNodeTexSky")
+    for t in ("MULTIPLE_SCATTERING", "NISHITA", "SINGLE_SCATTERING"):
+        try:
+            sky.sky_type = t
+            break
+        except Exception:
+            continue
+    for k, v in (("sun_elevation", math.radians(elevation_deg)), ("sun_rotation", math.radians(rotation_deg)), ("sun_disc", False), ("altitude", 60.0), ("air_density", 1.0), ("dust_density", 2.0)):
+        try:
+            setattr(sky, k, v)
+        except Exception:
+            pass
+    nt.links.new(sky.outputs[0], nt.nodes["Background"].inputs["Color"])
+    nt.nodes["Background"].inputs["Strength"].default_value = sky_strength
+    sc.world = w
+    sun = bpy.data.lights.new("Sun", "SUN")
+    sun.energy = sun_strength
+    sun.angle = math.radians(1.0)
+    sun.color = (1.0, 0.55, 0.28)
+    o = bpy.data.objects.new("Sun", sun)
+    sc.collection.objects.link(o)
+    x, y, z = sun_from
+    o.rotation_euler = Vector((x, -z, y)).normalized().to_track_quat("Z", "Y").to_euler()
+    return o
+
+
 GROUPS = ("Ceiling", "Upper")
 
 
@@ -134,12 +167,15 @@ def _denoise(img, tmp_exr):
     return res
 
 
-def bake(out_png, root, size=2048, samples=512, margin=6):
+def bake(out_png, root, size=2048, samples=512, margin=6, include=None, exclude=(), group_of=None):
+    """include: which meshes may be baked (default all; the rest only cast light and shadow).
+    exclude: material names never baked (they are replaced on the site, e.g. the LED facade).
+    group_of: object -> the parent its baked meshes are joined under (default: GROUPS / root)."""
     t0 = time.time()
     log = lambda msg: print(f"lightmap [{time.time() - t0:6.1f}s] {msg}", flush=True)
     sc = bpy.context.scene
     vl = bpy.context.view_layer
-    meshes = [o for o in sc.objects if o.type == "MESH"]
+    meshes = [o for o in sc.objects if o.type == "MESH" and (include is None or include(o))]
 
     # bevels etc. become real geometry, so the lightmap UVs cover what is exported
     bpy.ops.object.select_all(action="DESELECT")
@@ -151,6 +187,8 @@ def bake(out_png, root, size=2048, samples=512, margin=6):
     targets, hidden = [], []
     for o in meshes:
         k = _kind(o)
+        if any(sl.material and sl.material.name.split(".")[0] in exclude for sl in o.material_slots):
+            k = "skip"
         if k == "bake":
             targets.append(o)
         elif k == "hide":
@@ -161,7 +199,7 @@ def bake(out_png, root, size=2048, samples=512, margin=6):
     # one object per contract group (Ceiling, Upper, the rest): Cycles bakes it in
     # one pass instead of re-syncing the scene per object, and the site draws
     # one mesh per material instead of hundreds
-    def group_of(o):
+    def _group_of(o):
         p = o.parent
         while p is not None:
             if p.name.split(".")[0] in GROUPS:
@@ -171,7 +209,7 @@ def bake(out_png, root, size=2048, samples=512, margin=6):
 
     by_group = {}
     for o in targets:
-        by_group.setdefault(group_of(o), []).append(o)
+        by_group.setdefault((group_of or _group_of)(o), []).append(o)
     targets = []
     for g, objs in by_group.items():
         bpy.ops.object.select_all(action="DESELECT")

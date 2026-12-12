@@ -84,6 +84,37 @@ async function planks(name, tones, w = 0.14) {
   await jpg(name, 1024, 1024, body);
 }
 
+/** Stone paving (tower plaza): 1024 px = 2.4 m, 4 × 4 slabs of 0.6 m in a running bond. */
+async function paving(name, tones, grout) {
+  const s = 256;
+  let body = `<rect width="1024" height="1024" fill="${grout}"/>`;
+  for (let j = 0; j < 4; j++)
+    for (let i = -1; i < 4; i++) {
+      const x = i * s + (j % 2) * (s / 2);
+      body += `<rect x="${x + 3}" y="${j * s + 3}" width="${s - 6}" height="${s - 6}" fill="${tones[Math.floor(rnd() * tones.length)]}"/>`;
+    }
+  body += `<filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="4" seed="17" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.3  0 0 0 0 0.3  0 0 0 0 0.3  0 0 0 0.22 0"/></filter><rect width="1024" height="1024" filter="url(#g)"/>`;
+  await jpg(name, 1024, 1024, body);
+}
+
+/** Metal cladding (crown core, fascias, canopy): greyscale detail, 1024 px = 3 m, panels 1.5 × 0.75 m with shadow joints. */
+async function panels(name) {
+  let body = `<rect width="1024" height="1024" fill="#5a5a5a"/>`;
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i < 2; i++) body += `<rect x="${i * 512 + 4}" y="${j * 256 + 4}" width="504" height="248" fill="hsl(0,0%,${88 + rnd() * 10}%)"/>`;
+  body += `<filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.05" numOctaves="3" seed="12" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.12 0"/></filter><rect width="1024" height="1024" filter="url(#g)"/>`;
+  await jpg(name, 1024, 1024, body);
+}
+
+/** Lawn: 512 px = 2 m of mottled grass. */
+async function grass(name) {
+  const body = `<rect width="512" height="512" fill="#4c6b2e"/>
+    <filter id="a"><feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.42  0 0 0 0 0.55  0 0 0 0 0.2  0 0 0 0.5 0"/></filter>
+    <filter id="b"><feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="8" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.15  0 0 0 0 0.25  0 0 0 0 0.08  0 0 0 0.55 0"/></filter>
+    <rect width="512" height="512" filter="url(#a)"/><rect width="512" height="512" filter="url(#b)"/>`;
+  await jpg(name, 512, 512, body);
+}
+
 /** Zebra-stripe rug (Premier Suite living room): 1024 px = 2.4 m. */
 async function zebra(name) {
   let body = `<rect width="1024" height="1024" fill="#d9d2c6"/>`;
@@ -252,6 +283,10 @@ await Promise.all([
   planks("deck-teak.jpg", ["#7a5636", "#6e4c2f", "#855e3c", "#5f4129"]),
   planks("veneer-dark.jpg", ["#3a2a20", "#33251c", "#3f2e23"], 0.3),
   zebra("rug-zebra.jpg"),
+  paving("paving-granite.jpg", ["#a9a59d", "#b3afa7", "#9e9a92", "#aca79e", "#b8b3aa"], "#6f6b65"),
+  paving("paving-dark.jpg", ["#4a4a48", "#545351", "#434341", "#4f4e4b"], "#2c2c2b"),
+  grass("grass.jpg"),
+  panels("metal-panels.jpg"),
   lattice("lattice-bronze.png", "#9a7148"),
   hyattSign(),
   surface("fabric-weave", weave(), 512, 512, 0.8, 1.0, 2.2),

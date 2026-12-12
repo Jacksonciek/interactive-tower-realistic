@@ -15,7 +15,9 @@
     "draco": "node -e \"const fs=require('fs');fs.mkdirSync('public/draco',{recursive:true});for(const f of ['draco_decoder.js','draco_decoder.wasm','draco_wasm_wrapper.js'])fs.copyFileSync('node_modules/three/examples/jsm/libs/draco/gltf/'+f,'public/draco/'+f)\"",
     "panos": "node scripts/render-panos.mjs",
     "flyin": "node scripts/render-flyin.mjs",
-    "backdrops": "node scripts/render-backdrops.mjs"
+    "backdrops": "node scripts/render-backdrops.mjs",
+    "city-tex": "node scripts/render-city-textures.mjs",
+    "city-views": "node scripts/render-city-views.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

@@ -20,10 +20,11 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from common import B, box, cli, cyl, empty, export, image_size, mat, plane, prism, reset, sphere  # noqa: E402
+from common import B, _finish, box, cli, cyl, empty, export, image_size, mat, plane, prism, reset, sphere  # noqa: E402
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 OUT, SPEC = cli()
 reset()
@@ -39,7 +40,7 @@ FP = SPEC["footprints"]
 M = {
     "slab": mat("Slab", "#c8875a", rough=0.6),
     "facade": mat("LED_Facade", "#0b1117", rough=0.2),
-    "canopy": mat("Canopy", "#14191e", rough=0.45, metal=0.6),
+    "canopy": mat("Canopy", "#262c32", rough=0.45, metal=0.6, detail=os.path.join(TEX, "metal-panels.jpg"), tile=3.0),
     "soffit": mat("Soffit", "#2a2018", rough=0.8),
     "downlight": mat("Downlight", "#ffd9a8", emit="#ffcf99", strength=6),
     "steel": mat("Steel", "#101418", rough=0.4, metal=0.8),
@@ -49,7 +50,7 @@ M = {
     "glass": mat("Balustrade", "#bfe3ee", rough=0.05, alpha=0.28),
     "water": mat("PoolWater", "#3fc3e6", rough=0.05, emit="#1d9cc4", strength=1.6, alpha=0.92),
     "pooltile": mat("PoolTile", "#dfeef2", rough=0.4),
-    "fascia": mat("Fascia", "#1c2026", rough=0.35, metal=0.5),
+    "fascia": mat("Fascia", "#2a2f36", rough=0.35, metal=0.5, detail=os.path.join(TEX, "metal-panels.jpg"), tile=3.0),
     "deck": mat("TeakDeck", "#8a6440", rough=0.75, image=os.path.join(TEX, "deck-teak.jpg"), tile=2.0),
     "marble": mat("BarMarble", "#2e2b2a", rough=0.2, image=os.path.join(TEX, "marble-dark.jpg"), tile=1.2),
     "ledstrip": mat("LedStrip", "#ffd29a", emit="#ffc27a", strength=5),
@@ -60,7 +61,7 @@ M = {
     "planter": mat("Planter", "#4a4744", rough=0.8),
     "trunk": mat("Trunk", "#4b3726", rough=0.9),
     "leaves": mat("Leaves", "#2f5a2c", rough=0.9, emit="#1d3a12", strength=0.6),
-    "core": mat("CrownCore", "#20242a", rough=0.5, metal=0.3),
+    "core": mat("CrownCore", "#3a3f46", rough=0.5, metal=0.3, detail=os.path.join(TEX, "metal-panels.jpg"), tile=3.0),
     "corelight": mat("CrownLight", "#fff1dc", emit="#ffe9c9", strength=4),
     "fin": mat("LED_Fin", "#7a3fa0", emit="#b04fd8", strength=3),
     "lamp": mat("Lantern", "#ffcc88", emit="#ffb357", strength=5),
@@ -124,6 +125,22 @@ def drop_off(root):
 
 
 drop_off(floors["G"])
+
+
+def lobby_entrance(root):
+    """Glazed entrance under the canopy: a dark metal portal with door mullions, and a lit edge on the canopy."""
+    g = empty("LobbyEntrance", (0, 0, -PH[1] * 0.93 - 0.15), root)
+    box("PortalHead", (13, 0.6, 0.5), (0, 4.6, 0), M["steel"], g)
+    for i, x in enumerate((-6.5, 6.5)):
+        box(f"PortalJamb_{i}", (0.5, 4.6, 0.5), (x, 2.3, 0), M["steel"], g)
+    for i, x in enumerate((-3.9, -1.3, 1.3, 3.9)):
+        box(f"DoorMullion_{i}", (0.08, 4.3, 0.12), (x, 2.15, 0), M["steel"], g)
+    box("Threshold", (13, 0.06, 1.2), (0, 0.03, -0.4), M["steel"], g)
+    # a strip of light along the canopy's street edge
+    box("CanopyEdgeLight", (36, 0.08, 0.1), (0, 7.14, -PH[1] * 0.07 - 10.85), M["ledstrip"], g)
+
+
+lobby_entrance(floors["G"])
 
 # Quayside JBCC sign on the podium's LED face above the drop-off (gedung (2).jpg)
 lv2 = floors["2"]
@@ -282,5 +299,231 @@ def rooftop(root):
 
 
 rooftop(floors["Roof"])
+
+
+def coping(name, pts, y, parent, width=0.45, height=0.35):
+    """A white coping band capping the parapet all round the crown."""
+    for i in range(len(pts)):
+        (x1, z1), (x2, z2) = pts[i], pts[(i + 1) % len(pts)]
+        ln = math.hypot(x2 - x1, z2 - z1)
+        if ln < 0.05:
+            continue
+        box(f"{name}_{i}", (ln + width, height, width), ((x1 + x2) / 2, y, (z1 + z2) / 2), M["white"], parent, rot=math.atan2(-(z2 - z1), x2 - x1))
+
+
+coping("RoofCoping", FP["tower"], SLAB + 1.2 + 0.17, floors["Roof"])
+
+
+# ------------------------------------------------------------------ facade detail: aluminium fins
+
+FIN = mat("FacadeFin", "#9aa0a6", rough=0.32, metal=0.95)  # lit live (metal), not baked
+
+
+def _inside(pts, x, z):
+    c = False
+    for i in range(len(pts)):
+        (x1, z1), (x2, z2) = pts[i], pts[(i + 1) % len(pts)]
+        if (z1 > z) != (z2 > z) and x < (x2 - x1) * (z - z1) / (z2 - z1) + x1:
+            c = not c
+    return c
+
+
+def _box_into(bm, centre, size, yaw=0.0):
+    """Box in three space (centre, size w/h/d) turned `yaw` about the vertical, added to bm."""
+    w, h, d = size
+    m = Matrix.Translation(B(*centre)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Diagonal((w, d, h, 1))
+    bmesh.ops.create_cube(bm, size=1.0, matrix=m)
+
+
+def fins(name, pts, y0, y1, parent, spacing=3.0, depth=0.22, width=0.08):
+    """Vertical fins every `spacing` metres along each edge of the footprint, standing proud of the glazing."""
+    bm = bmesh.new()
+    for i in range(len(pts)):
+        (x1, z1), (x2, z2) = pts[i], pts[(i + 1) % len(pts)]
+        dx, dz = x2 - x1, z2 - z1
+        ln = math.hypot(dx, dz)
+        if ln < 2.5:
+            continue
+        tx, tz = dx / ln, dz / ln
+        nx, nz = tz, -tx
+        mx, mz = (x1 + x2) / 2, (z1 + z2) / 2
+        if _inside(pts, mx + nx * 0.5, mz + nz * 0.5):
+            nx, nz = -nx, -nz
+        yaw = math.atan2(-dz, dx)  # three direction (dx, dz) → Blender z rotation
+        n = max(1, round(ln / spacing))
+        for k in range(n + 1):
+            s = ln * k / n
+            cx, cz = x1 + tx * s + nx * depth / 2, z1 + tz * s + nz * depth / 2
+            _box_into(bm, (cx, (y0 + y1) / 2, cz), (width, y1 - y0, depth), yaw)
+    _finish(name, bm, FIN, parent, (0, 0, 0))
+
+
+for lv in SPEC["levels"]:
+    lid, zone = lv["id"], lv["zone"]
+    if zone == "basement" or lid in ("29", "Roof"):
+        continue
+    k = 0.93 if zone == "lobby" else 0.96 if zone == "mice" else 1.0
+    fins(f"Floor_{lid}_Fins", scaled(FP[lv["footprint"]], k), SLAB, lv["height"], floors[lid])
+
+
+# ------------------------------------------------------------------ the plot round the tower (plaza, planting, street furniture)
+
+# the OSM block the tower stands on (public/assets/site/jbcc-site.json "bare", turned into tower space)
+PLOT = [(-28.0, -22.7), (-27.7, 24.5), (49.9, 24.3), (39.2, -5.7), (29.7, -23.0)]
+S = {
+    "paving": mat("Paving", "#ffffff", rough=0.75, image=os.path.join(TEX, "paving-granite.jpg"), tile=2.4),
+    "pavers": mat("Pavers", "#ffffff", rough=0.8, image=os.path.join(TEX, "paving-dark.jpg"), tile=2.4),
+    "kerb": mat("Kerb", "#8d8a84", rough=0.7),
+    "planter": mat("PlanterGranite", "#5e5b57", rough=0.6),
+    "lawn": mat("Lawn", "#ffffff", rough=0.95, image=os.path.join(TEX, "grass.jpg"), tile=2.0),
+    "bark": mat("Bark", "#4a3a2c", rough=0.95),
+    "foliage": mat("Foliage", "#93b078", rough=0.9, detail=os.path.join(TEX, "grass.jpg"), tile=1.5),
+    "palm": mat("PalmFrond", "#5d7a3a", rough=0.85),
+    "palmtrunk": mat("PalmTrunk", "#8a7a64", rough=0.95),
+    "bench": mat("BenchTimber", "#ffffff", rough=0.7, image=os.path.join(TEX, "deck-teak.jpg"), tile=2.0),
+    "metal": mat("StreetMetal", "#2a2d30", rough=0.4, metal=0.95),
+    "lamp": mat("StreetLamp", "#ffd8a8", emit="#ffc98a", strength=8),
+}
+
+
+def _jitter(seed):
+    s = [seed]
+
+    def r():
+        s[0] = (s[0] * 16807) % 2147483647
+        return s[0] / 2147483647
+
+    return r
+
+
+def rain_tree(name, pos, scale, parent, seed=1):
+    """Broad umbrella canopy on a short trunk, as the rain trees along JB streets."""
+    r = _jitter(seed)
+    x, y, z = pos
+    g = empty(name, (x, y, z), parent)
+    g["tree"] = "rain"  # drawn on the site with the leaf-card trees (site/Trees.tsx), this tall
+    g["tree_h"] = round(6.5 * scale, 2)
+    cyl(name + "_Trunk", 0.28 * scale, 4.2 * scale, (0, 2.1 * scale, 0), S["bark"], g, segs=10, radius2=0.18 * scale)
+    bm = bmesh.new()
+    for i in range(11):
+        a = i / 11 * math.tau + r()
+        d = (1.2 + r() * 2.6) * scale if i else 0
+        rr = (1.6 + r() * 1.0) * scale
+        ret = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)
+        vs = ret["verts"]
+        for v in vs:  # lumpy, so it reads as leaves rather than balls
+            v.co *= 1 + 0.18 * math.sin(v.co.x * 5 + seed + i) * math.sin(v.co.y * 4 + i) * math.sin(v.co.z * 6)
+        bmesh.ops.scale(bm, vec=(rr * 1.2, rr * 1.2, rr * 0.7), verts=vs)
+        bmesh.ops.translate(bm, vec=B(math.cos(a) * d, (5.0 + r() * 1.2) * scale, math.sin(a) * d), verts=vs)
+    _finish(name + "_Canopy", bm, S["foliage"], g, (0, 0, 0), smooth=True)
+    return g
+
+
+def palm(name, pos, h, parent, seed=1):
+    r = _jitter(seed)
+    x, y, z = pos
+    g = empty(name, (x, y, z), parent)
+    g["tree"] = "palm"
+    g["tree_h"] = round(h * 1.1, 2)
+    cyl(name + "_Trunk", 0.22, h, (0, h / 2, 0), S["palmtrunk"], g, segs=10, radius2=0.16)
+    crown = B(0, h, 0)  # in the palm's own space
+    for i in range(12):
+        az = i / 12 * math.tau + r() * 0.3
+        droop = math.radians(15 + r() * 35)
+        L = 3.2 + r() * 0.8
+        o = box(f"{name}_Frond{i}", (L, 0.04, 0.55), (0, 0, 0), S["palm"], g)
+        o.rotation_euler = (0, droop, az)  # droop about Blender y, then turn about z
+        dvec = Vector((math.cos(droop) * math.cos(az), math.cos(droop) * math.sin(az), -math.sin(droop)))
+        o.location = crown + dvec * (L / 2)
+    return g
+
+
+def bench(name, pos, yaw, parent):
+    g = empty(name, pos, parent)
+    g.rotation_euler = (0, 0, yaw)
+    box(name + "_Seat", (2.0, 0.08, 0.5), (0, 0.45, 0), S["bench"], g)
+    for sx in (-0.8, 0.8):
+        box(f"{name}_Leg{sx}", (0.08, 0.42, 0.45), (sx, 0.21, 0), S["metal"], g)
+
+
+def street_lamp(name, pos, parent):
+    g = empty(name, pos, parent)
+    cyl(name + "_Pole", 0.08, 6.0, (0, 3.0, 0), S["metal"], g, segs=10)
+    box(name + "_Head", (0.6, 0.12, 0.25), (0, 6.0, 0), S["metal"], g)
+    box(name + "_Lens", (0.55, 0.02, 0.2), (0, 5.93, 0), S["lamp"], g)
+
+
+def edge_points(a, b, step, inset):
+    """Points along the plot edge a→b every `step` metres, `inset` metres inside the plot."""
+    (x1, z1), (x2, z2) = a, b
+    ln = math.hypot(x2 - x1, z2 - z1)
+    tx, tz = (x2 - x1) / ln, (z2 - z1) / ln
+    nx, nz = -tz, tx
+    if not _inside(PLOT, (x1 + x2) / 2 + nx * 0.5, (z1 + z2) / 2 + nz * 0.5):
+        nx, nz = -nx, -nz
+    n = int(ln // step)
+    off = (ln - n * step) / 2
+    return [(x1 + tx * (off + i * step) + nx * inset, z1 + tz * (off + i * step) + nz * inset) for i in range(n + 1)]
+
+
+def site():
+    g = empty("Site", (0, 0, 0))
+    prism("Plaza", PLOT, 0.0, 0.15, S["paving"], g)
+    # granite kerb round the block
+    for i in range(len(PLOT)):
+        (x1, z1), (x2, z2) = PLOT[i], PLOT[(i + 1) % len(PLOT)]
+        ln = math.hypot(x2 - x1, z2 - z1)
+        box(f"Kerb_{i}", (ln, 0.22, 0.3), ((x1 + x2) / 2, 0.11, (z1 + z2) / 2), S["kerb"], g, rot=math.atan2(-(z2 - z1), x2 - x1))
+    # drop-off apron under the canopy, dark pavers, bollards on the street side
+    box("DropOffApron", (36, 0.1, 11.5), (0, 0.05, -PH[1] - 5.6), S["pavers"], g)
+    for i, x in enumerate(range(-17, 18, 3)):
+        cyl(f"Bollard_{i}", 0.11, 0.9, (x, 0.55, -PH[1] - 11.6), S["metal"], g, segs=12)
+    palm("PalmW", (-22.0, 0.15, -21.2), 9.0, g, seed=3)
+    palm("PalmE", (22.0, 0.15, -21.4), 8.4, g, seed=7)
+    # east forecourt: two raised lawn planters with rain trees, benches along them
+    for i, (cx, cz, w, d) in enumerate(((36.5, 3.0, 9.0, 12.0), (35.0, 17.5, 11.0, 6.5))):
+        box(f"Planter_{i}", (w, 0.55, d), (cx, 0.15 + 0.275, cz), S["planter"], g)
+        box(f"PlanterLawn_{i}", (w - 0.5, 0.04, d - 0.5), (cx, 0.72, cz), S["lawn"], g)
+        bench(f"Bench_{i}", (cx - w / 2 - 0.6, 0.15, cz), math.pi / 2, g)
+    rain_tree("TreeE1", (36.5, 0.72, 0.0), 1.0, g, seed=11)
+    rain_tree("TreeE2", (37.5, 0.72, 6.5), 0.85, g, seed=17)
+    rain_tree("TreeE3", (35.0, 0.72, 17.5), 1.1, g, seed=23)
+    # street trees and lamps along the south (Singapore-side) street and the east edge
+    for i, (x, z) in enumerate(edge_points(PLOT[1], PLOT[2], 9.0, 1.6)):
+        rain_tree(f"TreeS{i}", (x, 0.15, z), 0.7, g, seed=31 + i)
+    for i, (x, z) in enumerate(edge_points(PLOT[1], PLOT[2], 12.0, 0.6)):
+        street_lamp(f"LampS{i}", (x + 4.5, 0.15, z), g)
+    for i, (x, z) in enumerate(edge_points(PLOT[2], PLOT[3], 10.0, 0.6) + edge_points(PLOT[3], PLOT[4], 10.0, 0.6)):
+        street_lamp(f"LampE{i}", (x, 0.15, z), g)
+    return g
+
+
+SITE = site()
+
+
+# ------------------------------------------------------------------ baked sunset light (BAKE=0 skips it)
+
+if os.environ.get("BAKE", "1") != "0":
+    import city_osm  # noqa: E402
+    import lightmap  # noqa: E402
+
+    ours = set(bpy.context.scene.objects)
+    city = city_osm.build(reach=450.0, street_lights=False)  # neighbours cast the long sunset shadows
+    lightmap.sunset(sky_strength=1.2)  # the sky fills the long shadows, as the site's hemisphere light does
+
+    def floor_or_site(o):
+        p = o.parent
+        while p is not None:
+            if p.name.startswith("Floor_") or p.name == "Site":
+                return p
+            p = p.parent
+        return SITE
+
+    # the plaza trees only cast their shade here: the site draws them as leaf-card trees
+    trees = {o for o in ours if o.type == "MESH" and o.parent is not None and "tree" in o.parent}
+    lightmap.bake(OUT.replace(".glb", "-lightmap.png"), SITE, size=2048, samples=256, include=lambda o: o in ours and o not in trees, exclude=("LED_Facade", "Slab"), group_of=floor_or_site)
+    # only the tower goes into the .glb
+    for o in [o for o in bpy.context.scene.objects if o not in ours or o in trees]:
+        bpy.data.objects.remove(o, do_unlink=True)
 
 export(OUT)

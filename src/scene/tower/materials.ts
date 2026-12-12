@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { SITE_YAW } from "@/config";
 import { SUN_DIR, SUNSET_GLSL } from "../sunset";
+import { photoTower } from "../site/PhotoCity";
 
 // Shared uniform so every floor's LED facade animates in sync.
 export const facadeTime = { value: 0 };
@@ -71,6 +72,8 @@ export function createFacadeMaterial(opts: { led: number; base: string; glassine
       uniform vec3 uZone, uBase, uSun;
       uniform vec2 uHalf;
       ${SUNSET_GLSL}
+      ${photoTower.glsl}
+      uniform float uPhoto;
       varying vec3 vWorld;
       varying vec3 vNormalW;
 
@@ -149,14 +152,16 @@ export function createFacadeMaterial(opts: { led: number; base: string; glassine
 
         // glazing behind the mesh: tinted glass reflecting the sunset sky,
         // aluminium mullions, slab bands, a few rooms already lit
-        vec3 r = reflect(-viewDir, n);
-        vec3 light = sunsetLight(n, uSun);
-        vec3 skyRefl = sunsetSky(r, uSun) * 0.5;
-        vec3 col = mix(uBase * light * 1.6, skyRefl, clamp(0.25 + fres * 0.75, 0.0, 1.0) * min(uGlass, 1.0));
-
         // 1.5 m module, 4.6 m floor-to-floor
         vec2 grid = vec2(u / 1.5, y / 4.6);
         vec2 f = fract(grid);
+        vec2 paneId = floor(grid);
+        // curtain-wall panes are never quite flat: each mirrors the sky at a slightly different angle
+        vec3 tilt = (vec3(h21(paneId), h21(paneId + 7.0), h21(paneId + 13.0)) - 0.5) * 0.07;
+        vec3 r = reflect(-viewDir, normalize(n + tilt * (1.0 - roof)));
+        vec3 light = sunsetLight(n, uSun);
+        vec3 skyRefl = sunsetSky(r, uSun) * (0.42 + 0.16 * h21(paneId + 21.0));
+        vec3 col = mix(uBase * light * 1.6, skyRefl, clamp(0.25 + fres * 0.75, 0.0, 1.0) * min(uGlass, 1.0));
         vec2 cell = floor(vec2(u / 3.0, y / 4.6)); // rooms span two modules
         vec2 aa = fwidth(grid) * 1.5;
         float mullion = 1.0 - smoothstep(0.0, 0.035 + aa.x, f.x) * smoothstep(1.0, 0.965 - aa.x, f.x);
@@ -168,8 +173,15 @@ export function createFacadeMaterial(opts: { led: number; base: string; glassine
         vec3 lamp = mix(vec3(1.0, 0.72, 0.45), vec3(0.95, 0.9, 0.82), step(0.7, warm));
         float curtain = step(0.65, h21(cell + 5.0));
         float ceiling = smoothstep(0.55, 0.88, f.y);
-        float room = (0.18 + 0.3 * h21(cell + 3.0)) * (curtain > 0.5 ? 0.55 : 0.6 + 0.6 * ceiling);
-        vec3 rooms = lamp * pane * lit * room * (1.0 - fres * 0.6);
+        // the lamps sit mid-room: light falls off towards the party walls and the floor
+        float spread = 0.5 + 0.5 * sin(fract(u / 3.0) * PI);
+        float floorShade = 1.0 - 0.45 * smoothstep(0.45, 0.12, f.y);
+        float room = (0.12 + 0.3 * h21(cell + 3.0)) * (curtain > 0.5 ? 0.5 + 0.1 * spread : (0.45 + 0.55 * spread) * (0.6 + 0.6 * ceiling) * floorShade);
+        // unlit rooms are not black: a faint glow from the corridor and the dusk outside
+        vec3 dusk = vec3(0.05, 0.045, 0.05) * (0.6 + 0.8 * h21(cell + 17.0));
+        vec3 rooms = (lamp * lit * room + dusk * (1.0 - lit)) * pane * (1.0 - fres * 0.6);
+        // the slab above shades the top of each pane
+        col *= 1.0 - 0.18 * smoothstep(0.78, 0.89, f.y) * (1.0 - slab);
         // aluminium frames catch a little light; slab edges are dark spandrel
         vec3 frame = vec3(0.35, 0.36, 0.37) * light * 0.5 + skyRefl * 0.4;
         col = mix(col, frame, mullion * 0.8 * (1.0 - slab));
@@ -181,6 +193,8 @@ export function createFacadeMaterial(opts: { led: number; base: string; glassine
         // rooms show through the glazing, but barely through the LED mesh
         col += rooms * (1.0 - cover * 0.9);
 
+        vec3 ledLight = vec3(0.0); // what the LEDs add over the picture of the tower
+        float meshDark = 0.0;
         if (cover > 0.0) {
           vec3 img = ledImage(vec2(u, y), uTime, hz);
           // dot grid, filtered when the dots get smaller than a pixel
@@ -190,7 +204,16 @@ export function createFacadeMaterial(opts: { led: number; base: string; glassine
           float dotMask = 1.0 - smoothstep(0.26 - px, 0.26 + px, length(gd));
           dotMask = mix(dotMask, 0.22, smoothstep(0.25, 0.9, px));
           vec3 led = img * dotMask * 1.7;
-          col = mix(col, col * 0.18 + led, cover);
+          // up close: the dots sit on thin dark bars, each with a soft halo
+          float near = 1.0 - smoothstep(0.25, 0.9, px);
+          float bar = (1.0 - smoothstep(0.05, 0.05 + px, abs(gd.y))) * (1.0 - dotMask) * near;
+          vec3 halo = img * exp(-dot(gd, gd) / 0.09) * 0.35 * near;
+          col = mix(col, col * 0.18 + led + halo, cover);
+          ledLight = (led + halo) * cover;
+          meshDark = cover * mix(0.45, 0.6, bar);
+          col = mix(col, vec3(0.03, 0.032, 0.035), bar * cover * 0.6);
+          // the glazing behind the mesh still mirrors the sky at grazing angles
+          col += skyRefl * fres * 0.25 * cover;
         }
 
         // zone highlight
@@ -201,11 +224,26 @@ export function createFacadeMaterial(opts: { led: number; base: string; glassine
         float alpha = uOpacity * mix(0.95, 0.99, fres);
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
+        // the path-traced picture of this spot, LEDs off, with the live LEDs shining over it
+        vec4 pic = towerSlides(vWorld, n);
+        pic.a *= uPhoto;
+        if (pic.a > 0.0) {
+          vec3 shine = ledLight;
+          #ifdef TONE_MAPPING
+            shine = toneMapping(shine);
+          #endif
+          vec3 lit = pic.rgb * (1.0 - meshDark);
+          lit = 1.0 - (1.0 - clamp(lit, 0.0, 1.0)) * (1.0 - clamp(shine, 0.0, 1.0));
+          lit = mix(lit, uZone * 0.8 + lit * 0.35, uHighlight * 0.65);
+          lit *= 1.0 - uDim * 0.6;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, lit, pic.a);
+        }
         #include <colorspace_fragment>
         #include <fog_fragment>
       }
     `,
   });
+  Object.assign(mat.uniforms, photoTower.uniforms, { uPhoto: { value: 1 } });
   // UniformsUtils.merge clones every uniform, so share the clock afterwards
   mat.uniforms.uTime = facadeTime;
   return mat;
