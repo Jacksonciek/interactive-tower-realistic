@@ -5,7 +5,7 @@
 // Worker ... which was not found" (code 10143).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "interactive-tower",
+  "name": "interactive-tower-realistic",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-08",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -16,7 +16,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "interactive-tower"
+      "service": "interactive-tower-realistic"
     }
   ],
   "images": {
