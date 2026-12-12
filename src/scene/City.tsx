@@ -16,9 +16,10 @@ import Label from "./Label";
 import { useStore } from "@/lib/store";
 import { levelById } from "@/data/floors";
 import { loadSite } from "./site/data";
-import { buildingGeometry, flatPolygons, lineList, lineToPolygon, ribbonGeometry, treePoints } from "./site/geometry";
-import { createBuildingMaterial, createGroundMaterial, createRoadMaterial, createWaterMaterial } from "./site/materials";
+import { buildingGeometry, flatPolygons, infillTreePoints, lineList, lineToPolygon, ribbonGeometry, streetTreePoints, treePoints } from "./site/geometry";
+import { createBuildingMaterial, createGroundMaterial, createPavementMaterial, createRoadMaterial, createWaterMaterial } from "./site/materials";
 import Traffic from "./site/Traffic";
+import Trees, { type Tree } from "./site/Trees";
 
 const noRaycast = () => null;
 
@@ -34,6 +35,7 @@ export default function City() {
   const reach = mobile ? 1900 : 3400;
 
   const [groundLocal, groundRegion] = useTexture(["/renders/site/ground-local.webp", "/renders/site/ground-region.webp"]);
+  const buildingTex = useTexture(BUILDING_TEXTURES);
 
   const scene = useMemo(() => {
     const land = flatPolygons(site.land);
@@ -41,18 +43,32 @@ export default function City() {
     const buildings = buildingGeometry(site, reach);
     const lines = lineList(site, reach);
     const roads = ribbonGeometry(lines.roads);
+    // pavements along the ground-level streets near the tower (not the motorways)
+    const pavements = ribbonGeometry(
+      lines.roads.filter((l) => !l.h && l.glow < 0.9 && nearTower(l.p, mobile ? 900 : 1600)).map((l) => ({ ...l, w: l.w + 5 })),
+    ).geometry;
     const rail = ribbonGeometry(lines.rail);
-    const trees = treePoints(site, reach, mobile ? 2500 : 9000);
-    return { land, water, buildings, roads, rail, roadLines: lines.roads, pillars: [...roads.pillars, ...rail.pillars], trees };
+    // park trees: mostly rain trees, some rounder crowns, the odd palm
+    const trees: Tree[] = treePoints(site, reach, mobile ? 2500 : 9000).map(([x, z, k]) => {
+      const h = (Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+      const r = h < 0 ? h + 1 : h;
+      return [x, z, k, r < 0.62 ? 0 : r < 0.94 ? 1 : 2];
+    });
+    trees.push(...streetTreePoints(site, lines.roads, mobile ? 700 : 1400, mobile ? 1200 : 4500));
+    trees.push(...infillTreePoints(site, lines.roads, mobile ? 350 : 700));
+    return { land, water, buildings, roads, pavements, rail, roadLines: lines.roads, pillars: [...roads.pillars, ...rail.pillars], trees };
   }, [site, reach, mobile]);
 
+  const plazaTrees = useStore((s) => s.plazaTrees);
+  const trees = useMemo(() => [...scene.trees, ...plazaTrees], [scene.trees, plazaTrees]);
   const mats = useMemo(
     () => ({
-      land: withMap(createGroundMaterial({ rect: LOCAL_RECT, fade: COAST }), groundLocal),
+      land: withMap(createGroundMaterial({ rect: LOCAL_RECT, fade: COAST, detail: linear(repeat(buildingTex[6])) }), groundLocal),
       region: withMap(createGroundMaterial({ rect: REGION_RECT }), groundRegion),
       sea: createWaterMaterial(COAST),
-      building: createBuildingMaterial(),
-      road: createRoadMaterial(),
+      building: createBuildingMaterial({ facades: [buildingTex[0], buildingTex[1], buildingTex[2]].map(repeat) as [THREE.Texture, THREE.Texture, THREE.Texture], roof: repeat(buildingTex[3]) }),
+      road: createRoadMaterial({ asphalt: repeat(buildingTex[4]) }),
+      pavement: createPavementMaterial(repeat(buildingTex[5])),
       rail: createRoadMaterial({ rail: true }),
       inland: (() => {
         const m = createWaterMaterial();
@@ -62,9 +78,8 @@ export default function City() {
         return m;
       })(),
       pillar: new THREE.MeshStandardMaterial({ color: "#8a8780", roughness: 0.9 }),
-      tree: new THREE.MeshStandardMaterial({ color: "#3a5a2c", roughness: 1, flatShading: true }),
     }),
-    [groundLocal, groundRegion],
+    [groundLocal, groundRegion, buildingTex],
   );
 
   // Seeing the basements: the ground around the tower turns see-through.
@@ -79,7 +94,10 @@ export default function City() {
     mats.land.uniforms.uOpacity.value = o;
     mats.land.depthWrite = o > 0.95;
     mats.road.uniforms.uOpacity.value = o;
+    mats.pavement.uniforms.uOpacity.value = o;
     mats.rail.uniforms.uOpacity.value = o;
+    // the sea and the regional map run on under the city, above the basement floors
+    mats.sea.visible = mats.region.visible = o > 0.5;
     if (!useStore.getState().reducedMotion) {
       const t = state.clock.elapsedTime;
       mats.sea.uniforms.uTime.value = t;
@@ -99,15 +117,37 @@ export default function City() {
       </mesh>
       <mesh geometry={scene.land} material={mats.land} renderOrder={1} raycast={noRaycast} />
       <mesh geometry={scene.water} material={mats.inland} renderOrder={3} raycast={noRaycast} />
+      <mesh geometry={scene.pavements} material={mats.pavement} renderOrder={3} raycast={noRaycast} />
       <mesh geometry={scene.roads.geometry} material={mats.road} renderOrder={4} raycast={noRaycast} />
       <mesh geometry={scene.rail.geometry} material={mats.rail} renderOrder={5} raycast={noRaycast} />
       <mesh geometry={scene.buildings} material={mats.building} raycast={noRaycast} />
       <Pillars items={scene.pillars} material={mats.pillar} />
-      <Trees items={scene.trees} material={mats.tree} />
+      <Trees items={trees} opacity={opacity} />
       <Traffic lines={scene.roadLines} />
       <GeoLabels />
     </group>
   );
+}
+
+// facade, roof and street textures rendered in Blender (npm run city-tex, blender/city_tex.py)
+const BUILDING_TEXTURES = ["facade-shophouse", "facade-apartment", "facade-office", "roof", "asphalt", "pavers", "ground-cover"].map((n) => `/renders/site/${n}.webp`);
+const nearTower = (p: number[], r: number) => {
+  for (let i = 0; i < p.length; i += 2) if (Math.hypot(p[i], p[i + 1]) < r) return true;
+  return false;
+};
+
+function repeat(t: THREE.Texture) {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** Data rather than colour: a multiplier around mid grey. */
+function linear(t: THREE.Texture) {
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
 }
 
 /** Shader uniforms are cloned when merged, so textures are set afterwards. The renders have north at the top row. */
@@ -136,21 +176,6 @@ function Pillars({ items, material }: { items: [number, number, number, number][
   return <instancedMesh ref={ref} args={[geo, material, items.length]} raycast={noRaycast} />;
 }
 
-function Trees({ items, material }: { items: [number, number, number][]; material: THREE.Material }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const geo = useMemo(() => new THREE.IcosahedronGeometry(1, 0).translate(0, 1, 0), []);
-  useLayoutEffect(() => {
-    const m = new THREE.Matrix4();
-    items.forEach(([x, z, s], i) => {
-      m.makeScale(4 * s, 3.5 * s, 4 * s).setPosition(x, 0, z);
-      ref.current!.setMatrixAt(i, m);
-    });
-    ref.current!.instanceMatrix.needsUpdate = true;
-    ref.current!.computeBoundingSphere();
-  }, [items]);
-  if (!items.length) return null;
-  return <instancedMesh ref={ref} args={[geo, material, items.length]} raycast={noRaycast} />;
-}
 
 function GeoLabels() {
   const phase = useStore((s) => s.phase);

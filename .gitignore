@@ -10,6 +10,9 @@ next-env.d.ts
 /richmond-jbcc/
 /gedung/
 /contoh/
+/komplek/
+/perfect-example/
+/top-view/
 
 # the old fly-in film (replaced by the 3D unit plan), kept locally only
 /src/ui/FilmView.tsx

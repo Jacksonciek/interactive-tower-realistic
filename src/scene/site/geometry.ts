@@ -189,10 +189,12 @@ export function lineProfiles(lines: Line[]): LineProfile[] {
  * Ribbons for lines. Elevated decks ramp down to the ground at ends that do not
  * meet another elevated deck, so viaducts land on the streets they join.
  * aRoad: x = distance along (m), y = across (−1…1), z = glow, w = traffic.
+ * aLane: x = width (m), y = lanes, z = one-way.
  */
 export function ribbonGeometry(lines: Line[]) {
   const pos: number[] = [];
   const attr: number[] = [];
+  const lane: number[] = [];
   const index: number[] = [];
   const pillars: [number, number, number, number][] = [];
   for (const { line: l, pts, dist, total, heightAt } of lineProfiles(lines)) {
@@ -208,6 +210,8 @@ export function ribbonGeometry(lines: Line[]) {
       const hw = l.w / 2;
       pos.push(pts[i][0] + nx * hw, y, pts[i][1] + nz * hw, pts[i][0] - nx * hw, y, pts[i][1] - nz * hw);
       attr.push(dist[i], 1, l.glow, l.traffic, dist[i], -1, l.glow, l.traffic);
+      const lanes = l.lanes ?? Math.max(1, Math.round(l.w / 3.5));
+      lane.push(l.w, lanes, l.oneway ? 1 : 0, l.w, lanes, l.oneway ? 1 : 0);
       if (i < n - 1) {
         const v = base + i * 2;
         index.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
@@ -228,6 +232,7 @@ export function ribbonGeometry(lines: Line[]) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("aRoad", new THREE.Float32BufferAttribute(attr, 4));
+  g.setAttribute("aLane", new THREE.Float32BufferAttribute(lane, 3));
   g.setIndex(index);
   g.computeBoundingSphere();
   return { geometry: g, pillars };
@@ -280,4 +285,123 @@ export function treePoints(site: SiteData, maxDist: number, max: number) {
   if (out.length <= max) return out;
   const step = out.length / max;
   return Array.from({ length: max }, (_, i) => out[Math.floor(i * step)]);
+}
+
+const inPolygon = (p: Flat, x: number, z: number) => {
+  let c = false;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
+    const xi = p[i], zi = p[i + 1], xj = p[j], zj = p[j + 1];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+};
+
+/** Tells whether a point lies in one of `polys` (looked up in 50 m cells), within `maxDist` of the tower. */
+function polygonLookup(polys: Flat[], maxDist: number) {
+  const CELL = 50;
+  const grid = new Map<string, Flat[]>();
+  for (const p of polys) {
+    const [cx, cz] = centroid(p);
+    if (Math.hypot(cx, cz) > maxDist + 100) continue;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < p.length; i += 2) {
+      x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]);
+      z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]);
+    }
+    for (let gx = Math.floor(x0 / CELL); gx <= Math.floor(x1 / CELL); gx++)
+      for (let gz = Math.floor(z0 / CELL); gz <= Math.floor(z1 / CELL); gz++) {
+        const k = `${gx},${gz}`;
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k)!.push(p);
+      }
+  }
+  return (x: number, z: number) => (grid.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`) ?? []).some((p) => inPolygon(p, x, z));
+}
+
+/**
+ * Street trees along both kerbs of the ground-level streets near the tower:
+ * palms on the main roads, rain trees on the rest, kept out of buildings and
+ * off the tower's own plot. Nearest first, up to `max`. [x, z, scale, kind]
+ * with kind 0 = rain tree, 2 = palm (see TREE_KINDS in City.tsx).
+ */
+export function streetTreePoints(site: SiteData, roads: Line[], maxDist: number, max: number, spacing = 15) {
+  const blocked = polygonLookup(site.buildings.map((b) => b.p), maxDist);
+  const out: [number, number, number, number][] = [];
+  const taken = new Set<string>();
+  for (const r of roads) {
+    if (r.h || r.glow >= 0.9) continue; // no trees on viaducts or motorways
+    const palm = r.glow >= 0.5;
+    const off = r.w / 2 + 1.8;
+    let carry = spacing / 2;
+    for (let i = 2; i < r.p.length; i += 2) {
+      const ax = r.p[i - 2], az = r.p[i - 1], bx = r.p[i], bz = r.p[i + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 1e-3) continue;
+      const tx = (bx - ax) / len, tz = (bz - az) / len;
+      for (let d = carry; d < len; d += spacing) {
+        const px = ax + tx * d, pz = az + tz * d;
+        if (Math.hypot(px, pz) > maxDist) continue;
+        for (const s of [-1, 1]) {
+          const x = px - tz * off * s, z = pz + tx * off * s;
+          if (Math.hypot(x, z) < 48) continue; // the tower's plot has its own trees
+          const k = `${Math.round(x / 6)},${Math.round(z / 6)}`; // one tree per spot where streets meet
+          if (taken.has(k) || blocked(x, z)) continue;
+          taken.add(k);
+          out.push([x, z, 0.75 + hash(x * 0.37 + z) * 0.45, palm ? 2 : 0]);
+        }
+      }
+      carry = (carry - len) % spacing;
+      if (carry < 0) carry += spacing;
+    }
+  }
+  out.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+  return out.slice(0, max);
+}
+
+/**
+ * Clumps of trees on the open land between buildings that the map says nothing
+ * about, so it reads as overgrown plots and gardens. Keeps clear of buildings,
+ * roads, water, bare ground, mapped parks (treePoints) and the tower's plot.
+ */
+export function infillTreePoints(site: SiteData, roads: Line[], maxDist: number) {
+  const inBuilding = polygonLookup(site.buildings.map((b) => b.p), maxDist);
+  const taken = polygonLookup([...site.green, ...site.bare, ...site.water.filter((w) => !w.line)].map((g) => g.p), maxDist + 1500);
+  const onLand = (x: number, z: number) => site.land.some((p) => inPolygon(p, x, z));
+  // points along the roads in 20 m cells
+  const CELL = 20;
+  const near = new Map<string, [number, number, number][]>();
+  for (const r of roads)
+    for (let i = 2; i < r.p.length; i += 2) {
+      const ax = r.p[i - 2], az = r.p[i - 1], dx = r.p[i] - ax, dz = r.p[i + 1] - az;
+      const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 4));
+      for (let k = 0; k <= n; k++) {
+        const x = ax + (dx * k) / n, z = az + (dz * k) / n;
+        if (Math.hypot(x, z) > maxDist + 40) continue;
+        const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+        if (!near.has(key)) near.set(key, []);
+        near.get(key)!.push([x, z, r.w / 2 + 5.5]);
+      }
+    }
+  const byRoad = (x: number, z: number) => {
+    const gx = Math.floor(x / CELL), gz = Math.floor(z / CELL);
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++)
+        for (const [px, pz, d] of near.get(`${gx + i},${gz + j}`) ?? []) if (Math.hypot(px - x, pz - z) < d) return true;
+    return false;
+  };
+  const out: [number, number, number, number][] = [];
+  const STEP = 9;
+  for (let gx = -maxDist; gx <= maxDist; gx += STEP)
+    for (let gz = -maxDist; gz <= maxDist; gz += STEP) {
+      const h = hash(gx * 0.71 + gz * 1.37), h2 = hash(gx * 1.93 - gz * 0.47);
+      // clumps 40-60 m across, with clearings between them
+      const clump = Math.sin(gx / 19 + 1.3) * Math.cos(gz / 23 - 0.6) + 0.5 * Math.sin((gx + gz) / 11);
+      if (clump + h * 0.9 < 0.55) continue;
+      const x = gx + (h - 0.5) * STEP, z = gz + (h2 - 0.5) * STEP;
+      if (Math.hypot(x, z) > maxDist || Math.hypot(x, z) < 55) continue;
+      if (taken(x, z) || byRoad(x, z) || !onLand(x, z)) continue;
+      if ([[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([a, b]) => inBuilding(x + a, z + b))) continue;
+      out.push([x, z, 0.45 + h2 * 0.6, h < 0.55 ? 1 : h < 0.93 ? 0 : 2]);
+    }
+  return out;
 }
